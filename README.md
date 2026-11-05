@@ -1,6 +1,6 @@
 # Chapa Delivery
 
-Delivery próprio para **uma hamburgueria** (configurado para a Bpm Burguer): o cliente monta o pedido pelo celular,
+Delivery próprio para **uma hamburgueria** (configurado para a BPM Burger, de Itamarandiba - MG): o cliente monta o pedido pelo celular,
 paga com Pix na hora ou na entrega, e acompanha o status em tempo real; a loja
 recebe tudo num painel com alerta sonoro, comanda impressa e relatórios.
 
@@ -28,6 +28,7 @@ nem multi-tenant.
 - Cancelar com motivo (o cliente vê), marcar pago, controle de concorrência
   (dois atendentes não sobrescrevem um ao outro)
 - Abrir/fechar a loja num clique; horário automático com turnos que passam da meia-noite
+- Cupons de desconto (% ou valor fixo, validade, limite total e por cliente, pedido mínimo)
 - Cardápio com editor de escolhas, “tem hoje” para esgotar item na hora
 - Bairros e taxas, configurações, equipe (dono × atendente), histórico com busca, relatórios
 
@@ -46,14 +47,14 @@ nem multi-tenant.
 
 ## Rodando local
 
-Pré-requisitos: Python 3.13+, Node 20+, Docker (ou um Postgres 16).
+Pré-requisitos: Python 3.13 (o `make install` usa o [uv](https://docs.astral.sh/uv/) para baixá-lo, se estiver instalado), Node 20+, Docker (ou um Postgres 16).
 
 ```bash
 make db-up                                  # Postgres na porta 5434
 cp backend/.env.example backend/.env        # ajuste POSTGRES_PORT=5434
 make install
 make migrate
-make seed                                   # cardápio da Bpm Burguer, bairros e Pix de teste
+make seed                                   # cardápio da BPM Burger e bairros de exemplo
 make api                                    # terminal 1 → http://localhost:8000/docs
 make web                                    # terminal 2 → http://localhost:5173
 ```
@@ -62,13 +63,14 @@ Loja: http://localhost:5173 — Painel: http://localhost:5173/painel
 (login do `.env`: `dono@loja.com` / `trocar123`).
 
 Com `PAYMENT_PROVIDER=fake`, o Pix gerado é de teste e o detalhe do pedido no
-painel mostra **Simular Pix pago**.
+painel mostra **Simular Pix pago** (ligue "Pix na hora" em Painel → Loja para testar).
+Com `PAYMENT_PROVIDER=none`, a loja vende só com Pix na entrega, cartão e dinheiro.
 
 ### Testes
 
 ```bash
-createdb -h localhost -p 5434 -U delivery delivery_test
-make test        # 24 testes: preço, opções, máquina de estados, Pix, permissões…
+make test-db     # cria o banco delivery_test no container (uma vez)
+make test        # preço, opções, máquina de estados, Pix, cupons, permissões…
 ```
 
 ## Pix real com Mercado Pago
@@ -100,7 +102,8 @@ docker compose up -d --build    # API + loja + painel num container, porta 8000
 
 Coloque atrás de um proxy com HTTPS (Caddy, Nginx ou Cloudflare Tunnel). As rotas
 públicas têm rate limit; `/docs` some com `ENVIRONMENT=production`, e a aplicação
-se recusa a subir em produção com `PAYMENT_PROVIDER=fake`.
+se recusa a subir em produção com `PAYMENT_PROVIDER=fake`. Sem conta no Mercado Pago,
+use `PAYMENT_PROVIDER=none`: o Pix na hora some do checkout e fica travado no painel.
 
 ## Personalizando para o cliente
 
@@ -108,7 +111,8 @@ se recusa a subir em produção com `PAYMENT_PROVIDER=fake`.
   (o nome da loja que o cliente vê é configuração, não código)
 - **Bairros e taxas:** Painel → Bairros — os do seed são exemplos
 - **Cardápio:** Painel → Cardápio — o seed traz um cardápio de hamburgueria para partir dele
-- **Cores e tipografia:** `frontend/src/index.css` (tokens `brand`, `accent`, `danger`)
+- **Cores e tipografia:** `frontend/src/index.css` (tokens `metal`, `brand`, `accent`, `danger`; fontes Cinzel e Archivo)
+- **Fotos do cardápio:** hoje em `frontend/public/cardapio/` (recortes da arte da loja)
 
 ## Estrutura
 
@@ -130,7 +134,7 @@ frontend/src/
 
 ## Próximos passos sugeridos
 
-- Cupom de desconto (o campo `discount` já existe no pedido)
-- Upload de foto do item (hoje é link)
+- Pix na hora em produção (falta a conta da loja no Mercado Pago)
+- Upload de foto do item pelo painel (hoje é link ou arquivo em `frontend/public/cardapio/`)
 - Notificar o cliente no WhatsApp a cada mudança de status
 - Integração com o BarrioERP (pedido de delivery entrar no caixa do ERP)
