@@ -12,9 +12,10 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
-from app.core.exceptions import NotFoundError
+from app.core.exceptions import BusinessRuleError, NotFoundError
 from app.models.order import PaymentMethod
 from app.models.store import DeliveryZone, StoreSettings
+from app.payments import pix_online_available
 from app.schemas.store import StoreSettingsUpdate, ZoneIn
 
 
@@ -60,7 +61,9 @@ def is_open_now(store: StoreSettings, now: datetime | None = None) -> bool:
 
 def accepted_payment_methods(store: StoreSettings) -> list[PaymentMethod]:
     methods: list[PaymentMethod] = []
-    if store.accepts_pix_online:
+    # Mesmo que a chave esteja ligada no banco, sem gateway o Pix na hora não aparece:
+    # o cliente nunca chega numa tela de Pix que não tem como ser gerado.
+    if store.accepts_pix_online and pix_online_available():
         methods.append(PaymentMethod.PIX_ONLINE)
     if store.accepts_pix_on_delivery:
         methods.append(PaymentMethod.PIX_ON_DELIVERY)
@@ -85,6 +88,11 @@ class StoreService:
         return store
 
     async def update(self, data: StoreSettingsUpdate) -> StoreSettings:
+        if data.accepts_pix_online and not pix_online_available():
+            raise BusinessRuleError(
+                "Pix na hora precisa de um gateway de pagamento configurado no servidor. "
+                "Por enquanto, use Pix na entrega."
+            )
         store = await self.get()
         for k, v in data.model_dump().items():
             setattr(store, k, v)

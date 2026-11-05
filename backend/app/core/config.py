@@ -54,9 +54,10 @@ class Settings(BaseSettings):
     TIMEZONE: str = "America/Sao_Paulo"
 
     # Pagamento online (Pix)
-    # "fake"        → gera um Pix de mentira; o painel tem botão "simular pagamento"
+    # "none"        → sem Pix na hora: a loja vende com Pix na entrega, cartão e dinheiro
+    # "fake"        → gera um Pix de mentira; o painel tem botão "simular pagamento" (só dev)
     # "mercadopago" → Pix real via API do Mercado Pago
-    PAYMENT_PROVIDER: Literal["fake", "mercadopago"] = "fake"
+    PAYMENT_PROVIDER: Literal["none", "fake", "mercadopago"] = "fake"
     MERCADOPAGO_ACCESS_TOKEN: str | None = None
     # Chave secreta da assinatura do webhook (painel MP → Webhooks → "Assinatura secreta")
     MERCADOPAGO_WEBHOOK_SECRET: str | None = None

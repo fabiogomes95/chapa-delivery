@@ -9,8 +9,18 @@ export default function StoreSettingsPage() {
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
   const [busy, setBusy] = useState(false)
+  // Sem gateway no servidor (PAYMENT_PROVIDER=none) o Pix na hora não tem como funcionar
+  const [noGateway, setNoGateway] = useState(false)
 
-  useEffect(() => { api<StoreSettings>('/api/admin/store').then(setS).catch(e => setError(e.message)) }, [])
+  useEffect(() => {
+    Promise.all([api<StoreSettings>('/api/admin/store'), api<{ payment_provider: string }>('/api/admin/info')])
+      .then(([st, info]) => {
+        const none = info.payment_provider === 'none'
+        setNoGateway(none)
+        setS(none ? { ...st, accepts_pix_online: false } : st)
+      })
+      .catch(e => setError(e.message))
+  }, [])
   if (!s) return error ? <div className="p-5"><ErrorNote>{error}</ErrorNote></div> : <Spinner />
 
   const set = <K extends keyof StoreSettings>(k: K, v: StoreSettings[K]) => { setS({ ...s, [k]: v }); setSaved(false) }
@@ -68,7 +78,11 @@ export default function StoreSettingsPage() {
       </Block>
 
       <Block title="Formas de pagamento">
-        <Toggle checked={s.accepts_pix_online} onChange={v => set('accepts_pix_online', v)} label="Pix na hora do pedido (QR Code, confirmação automática)" />
+        <div>
+          <Toggle checked={s.accepts_pix_online} onChange={v => set('accepts_pix_online', v)} disabled={noGateway}
+            label="Pix na hora do pedido (QR Code, confirmação automática)" />
+          {noGateway && <p className="ml-14 text-sm text-ink-2">Disponível depois que a loja tiver conta no Mercado Pago. Por enquanto, use Pix na entrega.</p>}
+        </div>
         <Toggle checked={s.accepts_pix_on_delivery} onChange={v => set('accepts_pix_on_delivery', v)} label="Pix na entrega" />
         <Toggle checked={s.accepts_card_on_delivery} onChange={v => set('accepts_card_on_delivery', v)} label="Cartão na entrega (maquininha)" />
         <Toggle checked={s.accepts_cash} onChange={v => set('accepts_cash', v)} label="Dinheiro" />

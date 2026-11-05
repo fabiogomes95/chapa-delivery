@@ -90,7 +90,8 @@ async def seed_demo() -> None:
         store.whatsapp = None
         store.min_order_value = Decimal("0")
         store.prep_time_minutes = 35
-        store.accepts_pix_online = True
+        # Pix na hora só depois que a loja tiver conta no gateway (ver README → Pix real)
+        store.accepts_pix_online = False
         store.opening_hours = {}  # sem restrição de horário no demo (só o interruptor manual)
 
         # Bairros de exemplo — troque pelos bairros reais atendidos em Painel → Bairros
@@ -101,7 +102,7 @@ async def seed_demo() -> None:
 
         await add_menu(session)
         await session.commit()
-        print("Dados criados: cardápio da BPM Burger, 4 bairros de exemplo e Pix online ligado.")
+        print("Dados criados: cardápio da BPM Burger e 4 bairros de exemplo.")
 
 
 def main() -> None:
