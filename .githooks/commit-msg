@@ -1,0 +1,15 @@
+#!/bin/sh
+# Remove assinaturas de ferramentas de IA da mensagem de commit.
+# O autor do projeto é só o Fabio; coautoria automática não deve entrar no histórico.
+msg_file="$1"
+tmp="$(mktemp)" || exit 1
+
+grep -viE \
+  -e '^[[:space:]]*co-authored-by:.*(claude|anthropic|noreply@anthropic\.com|copilot)' \
+  -e 'generated with .*claude code' \
+  -e '^[[:space:]]*claude-session:' \
+  "$msg_file" > "$tmp"
+
+# Tira linhas em branco sobrando no fim, deixadas pelas linhas removidas.
+sed -e :a -e '/^[[:space:]]*$/{$d;N;ba' -e '}' "$tmp" > "$msg_file"
+rm -f "$tmp"
