@@ -21,10 +21,10 @@ export default function TeamPage() {
 
   if (!users) return <Spinner />
   return (
-    <div className="mx-auto max-w-3xl p-4">
+    <div className="mx-auto max-w-3xl px-5 py-6 lg:px-8">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-extrabold">Equipe</h1>
+          <h1 className="text-[1.9rem] uppercase">Equipe</h1>
           <p className="text-ink-2">Atendentes operam pedidos e marcam esgotados. Só o dono mexe em preços, bairros e configurações.</p>
         </div>
         <Button variant="brand" onClick={() => setAdding(true)}>Adicionar pessoa</Button>

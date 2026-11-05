@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { BrandMark } from '../components/BrandMark'
 import { Button, ErrorNote, Field, Input } from '../components/ui'
 import { useAuth } from './auth'
 
@@ -23,15 +24,16 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="grid min-h-dvh place-items-center bg-brand px-5">
-      <form onSubmit={submit} className="w-full max-w-sm rounded-3xl bg-surface p-7">
-        <h1 className="text-2xl font-extrabold">Painel da loja</h1>
+    <div className="grid min-h-dvh place-items-center px-5 py-10">
+      <form onSubmit={submit} className="w-full max-w-sm rounded-[28px] bg-surface p-7 shadow-card">
+        <BrandMark width={150} className="text-metal" />
+        <h1 className="mt-5 text-[1.9rem] uppercase">Painel</h1>
         <p className="mt-1 text-ink-2">Entre para receber os pedidos.</p>
         <div className="mt-6 grid gap-4">
           <Field label="E-mail"><Input type="email" value={email} onChange={e => setEmail(e.target.value)} autoComplete="username" required /></Field>
           <Field label="Senha"><Input type="password" value={password} onChange={e => setPassword(e.target.value)} autoComplete="current-password" required /></Field>
           <ErrorNote>{error}</ErrorNote>
-          <Button variant="brand" type="submit" busy={busy}>Entrar</Button>
+          <Button variant="primary" type="submit" busy={busy} className="min-h-12">Entrar</Button>
         </div>
       </form>
     </div>

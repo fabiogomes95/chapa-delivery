@@ -31,8 +31,8 @@ export default function ZonesPage() {
   if (!zones) return <Spinner />
 
   return (
-    <div className="mx-auto max-w-3xl p-4">
-      <h1 className="text-3xl font-extrabold">Bairros e taxa de entrega</h1>
+    <div className="mx-auto max-w-3xl px-5 py-6 lg:px-8">
+      <h1 className="text-[1.9rem] uppercase">Bairros e taxa de entrega</h1>
       <p className="mt-1 text-ink-2">O cliente escolhe o bairro no checkout e vê a taxa na hora. “Minutos a mais” soma ao tempo de preparo na previsão.</p>
 
       <div className="mt-6 overflow-x-auto rounded-2xl bg-surface">

@@ -26,8 +26,8 @@ export default function HistoryPage() {
   }, [from, to, query, page])
 
   return (
-    <div className="mx-auto max-w-5xl p-4">
-      <h1 className="text-3xl font-extrabold">Histórico de pedidos</h1>
+    <div className="mx-auto max-w-5xl px-5 py-6 lg:px-8">
+      <h1 className="text-[1.9rem] uppercase">Histórico de pedidos</h1>
       <form className="mt-4 flex flex-wrap items-end gap-3" onSubmit={e => { e.preventDefault(); setPage(0); setQuery(q.trim()) }}>
         <Field label="De"><Input type="date" value={from} onChange={e => { setPage(0); setFrom(e.target.value) }} /></Field>
         <Field label="Até"><Input type="date" value={to} onChange={e => { setPage(0); setTo(e.target.value) }} /></Field>

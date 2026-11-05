@@ -4,7 +4,7 @@ app/cli.py
 Utilitários de linha de comando.
 
     python -m app.cli create-owner "Nome" email@loja.com senha123
-    python -m app.cli seed-demo        # cardápio, bairros e horário de exemplo
+    python -m app.cli seed-demo        # cardápio da BPM Burger, bairros e horário de exemplo
 """
 
 import asyncio
@@ -41,6 +41,43 @@ def _g(gid: str, name: str, mn: int, mx: int, *opts: tuple[str, str, str]) -> di
     }
 
 
+def _combo(extra: str) -> dict:
+    """
+    Cada burger tem preço avulso e preço de combo. Em vez de 8 itens repetidos no
+    cardápio, o combo é uma escolha obrigatória do próprio burger — o cliente vê
+    um card só por lanche e decide na hora de montar.
+    """
+    return _g("combo", "Como você quer?", 1, 1,
+              ("so-burger", "Só o burguer", "0"),
+              ("combo", "Combo com batata e refri", extra))
+
+
+# Cardápio real da BPM Burger (arte "Burguer Day", nov/2026). Preço do combo = preço + extra.
+BPM_BURGERS = [
+    ("Burguer Salad", "Pão brioche caseiro, blend 150g, queijo cheddar, cebola, picles, tomate, "
+     "alface americana e maionese proteica.", "25.50", "4.50"),
+    ("Burguer Classic", "Pão brioche, blend 150g, queijo cheddar, bacon e maionese da casa.", "30.00", "5.00"),
+    ("Premium Burguer", "Pão brioche, blend 150g, queijo cheddar, cebola caramelizada, bacon e barbecue.",
+     "35.00", "5.00"),
+    ("Supreme Burguer Duplo", "Pão brioche, duas carnes blend, cheddar duplo, cebola caramelizada, "
+     "bacon e barbecue.", "45.00", "5.00"),
+]
+
+
+async def add_menu(session) -> None:  # noqa: ANN001
+    burgers = MenuCategory(name="Burguers", sort_order=0)
+    session.add(burgers)
+    await session.flush()
+    session.add_all([
+        MenuItem(category_id=burgers.id, name=name, description=desc, price=Decimal(price),
+                 sort_order=i, option_groups=[_combo(extra)],
+                 # recortes da arte "Burguer Day", servidos pelo frontend (frontend/public/cardapio)
+                 image_url=f"/cardapio/{name.lower().replace(' ', '-')}.webp")
+        for i, (name, desc, price, extra) in enumerate(BPM_BURGERS)
+    ])
+    await session.flush()
+
+
 async def seed_demo() -> None:
     async with AsyncSessionLocal() as session:
         if (await session.execute(select(func.count()).select_from(MenuItem))).scalar_one():
@@ -48,10 +85,10 @@ async def seed_demo() -> None:
             return
 
         store = await StoreService(session).get()
-        store.name = "Bpm Burguer"
-        store.tagline = "Hambúrguer artesanal na chapa"
+        store.name = "BPM Burger"
+        store.tagline = "O ritmo do sabor começa aqui"
         store.whatsapp = None
-        store.min_order_value = Decimal("25.00")
+        store.min_order_value = Decimal("0")
         store.prep_time_minutes = 35
         store.accepts_pix_online = True
         store.opening_hours = {}  # sem restrição de horário no demo (só o interruptor manual)
@@ -62,50 +99,9 @@ async def seed_demo() -> None:
         ):
             session.add(DeliveryZone(name=name, fee=Decimal(fee), extra_minutes=extra, sort_order=i))
 
-        burgers = MenuCategory(name="Burgers", sort_order=0)
-        combos = MenuCategory(name="Combos", description="Burger + fritas + bebida", sort_order=1)
-        acomp = MenuCategory(name="Acompanhamentos", sort_order=2)
-        bebidas = MenuCategory(name="Bebidas", sort_order=3)
-        session.add_all([burgers, combos, acomp, bebidas])
-        await session.flush()
-
-        ponto = _g("ponto", "Ponto da carne", 1, 1, ("mal", "Mal passado", "0"), ("ao", "Ao ponto", "0"), ("bem", "Bem passado", "0"))
-        pao = _g("pao", "Pão", 1, 1, ("brioche", "Brioche", "0"), ("australiano", "Australiano", "2.00"), ("sem-gluten", "Sem glúten", "4.00"))
-        adicionais = _g(
-            "add", "Adicionais", 0, 5,
-            ("bacon", "Bacon", "5.00"), ("blend", "Blend extra 150g", "10.00"), ("cheddar", "Cheddar", "4.00"),
-            ("ovo", "Ovo", "3.00"), ("cebola", "Cebola caramelizada", "4.00"),
-        )
-        bebida_combo = _g("bebida", "Bebida", 1, 1, ("cola", "Refri lata cola", "0"), ("guarana", "Guaraná lata", "0"), ("suco", "Suco 300ml", "3.00"))
-        batata = _g("batata", "Fritas", 1, 1, ("tradicional", "Tradicional", "0"), ("rustica", "Rústica com páprica", "3.00"))
-        molhos = _g("molho", "Molhos", 0, 2, ("barb", "Barbecue", "0"), ("maionese", "Maionese verde", "0"), ("cheddar-m", "Cheddar cremoso", "4.00"))
-        session.add_all([
-            MenuItem(category_id=burgers.id, name="Bpm Clássico", description="Blend 150g, queijo prato, alface, tomate e molho da casa",
-                     price=Decimal("28.90"), sort_order=0, option_groups=[ponto, pao, adicionais]),
-            MenuItem(category_id=burgers.id, name="Bpm Bacon", description="Blend 150g, cheddar, bacon crocante e cebola caramelizada",
-                     price=Decimal("34.90"), sort_order=1, option_groups=[ponto, pao, adicionais]),
-            MenuItem(category_id=burgers.id, name="Smash Duplo", description="Dois smash de 90g, queijo prato duplo e picles",
-                     price=Decimal("32.90"), sort_order=2, option_groups=[pao, adicionais]),
-            MenuItem(category_id=burgers.id, name="Queijo Canastra", description="Blend 180g, queijo canastra derretido e geleia de pimenta",
-                     price=Decimal("39.90"), sort_order=3, option_groups=[ponto, pao, adicionais]),
-            MenuItem(category_id=burgers.id, name="Frango Crispy", description="Sobrecoxa empanada, maionese verde e repolho roxo",
-                     price=Decimal("29.90"), sort_order=4, option_groups=[pao, adicionais], is_available=False),
-            MenuItem(category_id=combos.id, name="Combo Clássico", description="Bpm Clássico + fritas + bebida",
-                     price=Decimal("42.90"), sort_order=0, option_groups=[ponto, batata, bebida_combo]),
-            MenuItem(category_id=combos.id, name="Combo Bacon", description="Bpm Bacon + fritas + bebida",
-                     price=Decimal("48.90"), sort_order=1, option_groups=[ponto, batata, bebida_combo]),
-            MenuItem(category_id=acomp.id, name="Batata frita", description="300g, sal e alecrim",
-                     price=Decimal("18.00"), sort_order=0, option_groups=[molhos]),
-            MenuItem(category_id=acomp.id, name="Onion rings", description="10 anéis empanados",
-                     price=Decimal("22.00"), sort_order=1, option_groups=[molhos]),
-            MenuItem(category_id=bebidas.id, name="Refrigerante lata", price=Decimal("7.00"), sort_order=0,
-                     option_groups=[_g("sabor", "Sabor", 1, 1, ("cola", "Cola", "0"), ("cola-zero", "Cola zero", "0"), ("guarana", "Guaraná", "0"))]),
-            MenuItem(category_id=bebidas.id, name="Milkshake 400ml", price=Decimal("19.00"), sort_order=1,
-                     option_groups=[_g("sabor-shake", "Sabor", 1, 1, ("chocolate", "Chocolate", "0"), ("morango", "Morango", "0"), ("doce-leite", "Doce de leite", "0"))]),
-            MenuItem(category_id=bebidas.id, name="Água mineral", price=Decimal("5.00"), sort_order=2),
-        ])
+        await add_menu(session)
         await session.commit()
-        print("Dados de demonstração criados (cardápio, 4 bairros, Pix online ligado).")
+        print("Dados criados: cardápio da BPM Burger, 4 bairros de exemplo e Pix online ligado.")
 
 
 def main() -> None:

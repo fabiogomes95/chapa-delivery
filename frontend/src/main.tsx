@@ -13,7 +13,7 @@ import StoreSettingsPage from './admin/StoreSettingsPage'
 import TeamPage from './admin/TeamPage'
 import ZonesPage from './admin/ZonesPage'
 // Fontes servidas pelo próprio app (sem depender do Google Fonts)
-import '@fontsource/anton/400.css'
+import '@fontsource/cinzel/700.css'
 import '@fontsource/archivo/400.css'
 import '@fontsource/archivo/700.css'
 import './index.css'

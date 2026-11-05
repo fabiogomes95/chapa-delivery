@@ -21,9 +21,9 @@ export default function ReportsPage() {
   const maxDay = Math.max(1, ...(data?.by_day.map(d => Number(d.total)) ?? [1]))
 
   return (
-    <div className="mx-auto max-w-4xl p-4">
+    <div className="mx-auto max-w-4xl px-5 py-6 lg:px-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="text-3xl font-extrabold">Relatórios</h1>
+        <h1 className="text-[1.9rem] uppercase">Relatórios</h1>
         <div className="flex gap-3">
           <Field label="De"><Input type="date" value={from} onChange={e => setFrom(e.target.value)} /></Field>
           <Field label="Até"><Input type="date" value={to} onChange={e => setTo(e.target.value)} /></Field>
@@ -33,7 +33,7 @@ export default function ReportsPage() {
       {!data ? <Spinner /> : (
         <>
           <p className="mt-6 text-lg">
-            <b className="tabular font-display text-4xl font-extrabold text-brand">{money(data.revenue)}</b>
+            <b className="tabular font-display text-4xl text-brand">{money(data.revenue)}</b>
             <span className="ml-2 text-ink-2">
               em {data.completed_orders} {data.completed_orders === 1 ? 'pedido concluído' : 'pedidos concluídos'}
             </span>

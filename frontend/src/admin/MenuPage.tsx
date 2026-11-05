@@ -34,10 +34,10 @@ export default function MenuPage() {
   if (!cats) return error ? <div className="p-5"><ErrorNote>{error}</ErrorNote></div> : <Spinner />
 
   return (
-    <div className="mx-auto max-w-4xl p-4">
+    <div className="mx-auto max-w-4xl px-5 py-6 lg:px-8">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-extrabold">Cardápio</h1>
+          <h1 className="text-[1.9rem] uppercase">Cardápio</h1>
           <p className="text-ink-2">Acabou algum item? Desligue “Tem hoje” — ele aparece como esgotado para o cliente.</p>
         </div>
         {isOwner && (

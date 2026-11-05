@@ -77,8 +77,8 @@ export default function CouponsPage() {
   if (!coupons) return error ? <div className="p-4"><ErrorNote>{error}</ErrorNote></div> : <Spinner />
 
   return (
-    <div className="mx-auto max-w-3xl p-4">
-      <h1 className="text-3xl font-extrabold">Cupons de desconto</h1>
+    <div className="mx-auto max-w-3xl px-5 py-6 lg:px-8">
+      <h1 className="text-[1.9rem] uppercase">Cupons de desconto</h1>
       <p className="mt-1 text-ink-2">O cliente digita o código na sacola. O desconto vale só para os itens; a taxa de entrega é cobrada inteira.</p>
 
       {error && <div className="mt-4"><ErrorNote>{error}</ErrorNote></div>}

@@ -51,7 +51,7 @@ class Settings(BaseSettings):
     BOOTSTRAP_OWNER_NAME: str = "Dono"
 
     # Timezone da loja (horário de funcionamento é avaliado neste fuso)
-    TIMEZONE: str = "America/Fortaleza"
+    TIMEZONE: str = "America/Sao_Paulo"
 
     # Pagamento online (Pix)
     # "fake"        → gera um Pix de mentira; o painel tem botão "simular pagamento"

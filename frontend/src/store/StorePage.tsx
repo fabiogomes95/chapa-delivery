@@ -1,67 +1,81 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Button, ErrorNote, Sheet, Spinner, Stepper, Textarea } from '../components/ui'
+import { StoreLogo } from '../components/BrandMark'
+import { Button, CloseButton, ErrorNote, Photo, Sheet, Spinner, Stepper, Textarea } from '../components/ui'
 import { api } from '../lib/api'
 import { useCart } from '../lib/cart'
 import { cents, fromCents, money } from '../lib/format'
 import type { OptionGroup, PublicCategory, PublicItem, PublicStore } from '../lib/types'
 import { lastOrder } from './recent'
 
+const chip = 'inline-flex items-center gap-1.5 rounded-full bg-surface px-3 py-1.5 text-[13px] font-bold ring-1 ring-inset ring-line'
+
 export default function StorePage() {
   const [store, setStore] = useState<PublicStore | null>(null)
   const [menu, setMenu] = useState<PublicCategory[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [open, setOpen] = useState<PublicItem | null>(null)
+  const [active, setActive] = useState<string | null>(null)
   const cart = useCart()
   const nav = useNavigate()
   const recent = lastOrder()
+  const tabs = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     Promise.all([api<PublicStore>('/api/public/store'), api<PublicCategory[]>('/api/public/menu')])
-      .then(([s, m]) => { setStore(s); setMenu(m); document.title = s.name })
+      .then(([s, m]) => { setStore(s); setMenu(m); setActive(m[0]?.id ?? null); document.title = s.name })
       .catch(e => setError(e.message))
   }, [])
+
+  // Aba da categoria acende conforme a pessoa rola — ela sempre sabe em que parte do cardápio está
+  useEffect(() => {
+    if (!menu?.length) return
+    const obs = new IntersectionObserver(entries => {
+      const hit = entries.filter(e => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0]
+      if (hit) setActive(hit.target.id.replace('cat-', ''))
+    }, { rootMargin: '-80px 0px -60% 0px' })
+    menu.forEach(c => { const el = document.getElementById(`cat-${c.id}`); if (el) obs.observe(el) })
+    return () => obs.disconnect()
+  }, [menu])
+  useEffect(() => {
+    tabs.current?.querySelector(`[data-cat="${active}"]`)?.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'smooth' })
+  }, [active])
 
   if (error) return <div className="mx-auto max-w-2xl p-5"><ErrorNote>{error}</ErrorNote></div>
   if (!store || !menu) return <Spinner label="Abrindo o cardápio" />
 
   return (
-    <div className="min-h-dvh pb-28">
-      <header className="bg-brand text-white">
-        <div className="mx-auto max-w-2xl px-5 pt-8 pb-6">
-          <div className="flex items-start gap-4">
-            {store.logo_url && <img src={store.logo_url} alt="" className="size-16 rounded-2xl bg-white object-cover" />}
-            <div className="min-w-0">
-              <h1 className="text-[2.1rem] font-extrabold">{store.name}</h1>
-              {store.tagline && <p className="mt-1 text-white/80">{store.tagline}</p>}
-            </div>
+    <div className="min-h-dvh pb-32">
+      <header className="border-b border-line">
+        <div className="mx-auto flex max-w-2xl flex-col items-center px-5 pt-4 pb-7 text-center">
+          <div className="flex min-h-11 self-stretch justify-end">
+            {recent && (
+              <Link to={`/pedido/${recent.token}`} className={`${chip} min-h-10 hover:bg-surface-2`}>
+                <span className="size-2 rounded-full bg-brand" aria-hidden />
+                Acompanhar pedido <span className="tabular">#{recent.code}</span>
+              </Link>
+            )}
           </div>
-          <p className={`mt-5 inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-bold ${store.is_open_now ? 'bg-white/12 text-white' : 'bg-danger text-white'}`}>
-            <span className={`size-2 rounded-full ${store.is_open_now ? 'bg-accent' : 'bg-white'}`} aria-hidden />
-            {store.is_open_now
-              ? `Aberto agora. Fica pronto em cerca de ${store.prep_time_minutes} min`
-              : (store.closed_message || 'Fechado no momento')}
-          </p>
-          {Number(store.min_order_value) > 0 && (
-            <p className="mt-2 text-sm text-white/70">Pedido mínimo de {money(store.min_order_value)}</p>
-          )}
+          <div className="mt-2"><StoreLogo url={store.logo_url} /></div>
+          <h1 className="mt-3 text-[2.4rem] uppercase">{store.name}</h1>
+          {store.tagline && <p className="mt-1 text-ink-2">{store.tagline}</p>}
+          <div className="mt-5 flex flex-wrap justify-center gap-2">
+            <span className={store.is_open_now ? chip : `${chip} bg-danger-soft text-danger ring-danger/40`}>
+              <span className={`size-2 rounded-full ${store.is_open_now ? 'bg-ok' : 'bg-danger'}`} aria-hidden />
+              {store.is_open_now ? 'Aberto agora' : (store.closed_message || 'Fechado no momento')}
+            </span>
+            {store.is_open_now && <span className={chip}>Pronto em ~{store.prep_time_minutes} min</span>}
+            {Number(store.min_order_value) > 0 && <span className={chip}>Mínimo {money(store.min_order_value)}</span>}
+          </div>
         </div>
       </header>
 
-      {recent && (
-        <Link to={`/pedido/${recent.token}`} className="block border-b border-line bg-brand-soft">
-          <span className="mx-auto flex max-w-2xl items-center justify-between px-5 py-3 text-sm">
-            <span>Seu pedido <b className="tabular">#{recent.code}</b> está em andamento</span>
-            <span className="font-bold text-brand">Acompanhar</span>
-          </span>
-        </Link>
-      )}
-
-      <nav className="sticky top-0 z-20 border-b border-line bg-page/95 backdrop-blur" aria-label="Categorias">
-        <div className="mx-auto flex max-w-2xl gap-2 overflow-x-auto px-5 py-3 [scrollbar-width:none]">
+      <nav className="sticky top-0 z-20 bg-page/90 backdrop-blur" aria-label="Categorias">
+        <div ref={tabs} className="mx-auto flex max-w-2xl gap-2 overflow-x-auto px-5 py-3 [scrollbar-width:none]">
           {menu.map(c => (
-            <a key={c.id} href={`#cat-${c.id}`}
-              className="shrink-0 rounded-full border border-line bg-surface px-4 py-2 text-sm font-bold text-ink-2 hover:border-brand hover:text-brand">
+            <a key={c.id} href={`#cat-${c.id}`} data-cat={c.id} aria-current={active === c.id ? 'true' : undefined}
+              className={`inline-flex min-h-10 shrink-0 items-center rounded-full px-4 text-sm font-bold transition ${
+                active === c.id ? 'bg-metal text-metal-ink' : 'bg-surface text-ink ring-1 ring-inset ring-line hover:bg-surface-2'}`}>
               {c.name}
             </a>
           ))}
@@ -70,48 +84,35 @@ export default function StorePage() {
 
       <main className="mx-auto max-w-2xl px-5">
         {menu.length === 0 && <p className="py-16 text-center text-ink-2">O cardápio ainda está sendo montado. Volte daqui a pouco.</p>}
-        {menu.map(c => (
-          <section key={c.id} id={`cat-${c.id}`} className="scroll-mt-20 pt-8">
-            <h2 className="text-2xl font-bold">{c.name}</h2>
-            {c.description && <p className="mt-1 text-ink-2">{c.description}</p>}
-            <ul className="mt-3 divide-y divide-line">
-              {c.items.map(i => (
-                <li key={i.id}>
-                  <button
-                    onClick={() => i.is_available && setOpen(i)} disabled={!i.is_available}
-                    className="flex w-full gap-4 py-4 text-left disabled:cursor-default"
-                  >
-                    <span className="min-w-0 flex-1">
-                      <span className={`block font-bold ${i.is_available ? '' : 'text-ink-3'}`}>{i.name}</span>
-                      {i.description && <span className="mt-0.5 line-clamp-2 block text-sm text-ink-2">{i.description}</span>}
-                      <span className="mt-1.5 block">
-                        {i.is_available
-                          ? <span className="tabular font-bold text-brand">{money(i.price)}</span>
-                          : <span className="text-sm font-bold text-danger">Esgotado hoje</span>}
-                      </span>
-                    </span>
-                    {i.image_url && (
-                      <img src={i.image_url} alt="" loading="lazy"
-                        className={`size-24 shrink-0 rounded-2xl object-cover ${i.is_available ? '' : 'grayscale opacity-60'}`} />
-                    )}
-                  </button>
-                </li>
-              ))}
-            </ul>
+        {menu.map((c, ci) => (
+          <section key={c.id} id={`cat-${c.id}`} className="scroll-mt-20 pt-7">
+            <h2 className="font-display text-2xl">{c.name}</h2>
+            {c.description && <p className="mt-1 text-sm text-ink-2">{c.description}</p>}
+            {/* A primeira categoria (o carro-chefe) vai em grade com foto grande; as outras em lista */}
+            {ci === 0 ? (
+              <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                {c.items.map(i => <li key={i.id}><GridCard item={i} onOpen={() => setOpen(i)} /></li>)}
+              </ul>
+            ) : (
+              <ul className="mt-3 grid gap-2.5">
+                {c.items.map(i => <li key={i.id}><RowCard item={i} onOpen={() => setOpen(i)} /></li>)}
+              </ul>
+            )}
           </section>
         ))}
 
-        {store.address && <p className="mt-12 text-sm text-ink-3">{store.address}</p>}
+        {store.address && <p className="mt-12 text-center text-sm text-ink-2">{store.address}</p>}
       </main>
 
       {open && <ItemSheet item={open} canOrder={store.is_open_now} onClose={() => setOpen(null)} />}
 
       {cart.count > 0 && (
-        <div className="fixed inset-x-0 bottom-0 z-30 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <div className="fixed inset-x-0 bottom-0 z-30 px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
           <button onClick={() => nav('/sacola')}
-            className="mx-auto flex min-h-14 w-full max-w-2xl items-center justify-between rounded-2xl bg-accent px-5 font-bold text-accent-ink shadow-lg shadow-black/15">
-            <span>Ver sacola ({cart.count})</span>
-            <span className="tabular">{money(fromCents(cart.totalCents))}</span>
+            className="mx-auto flex min-h-15 w-full max-w-2xl items-center gap-3 rounded-[20px] bg-accent px-2.5 font-bold text-accent-ink shadow-float transition active:scale-[0.99]">
+            <span className="tabular grid size-10 place-items-center rounded-2xl bg-accent-ink text-accent">{cart.count}</span>
+            <span className="flex-1 text-left">Ver sacola</span>
+            <span className="tabular pr-2.5">{money(fromCents(cart.totalCents))}</span>
           </button>
         </div>
       )}
@@ -119,8 +120,43 @@ export default function StorePage() {
   )
 }
 
+function Price({ item }: { item: PublicItem }) {
+  return item.is_available
+    ? <span className="tabular font-bold text-brand">{money(item.price)}</span>
+    : <span className="text-sm font-bold text-danger">Esgotado hoje</span>
+}
+
+function GridCard({ item, onOpen }: { item: PublicItem; onOpen: () => void }) {
+  return (
+    <button onClick={() => item.is_available && onOpen()} disabled={!item.is_available}
+      className="flex h-full w-full flex-col rounded-[20px] bg-surface p-2 pb-3 text-left shadow-card transition enabled:hover:bg-surface-2 enabled:active:scale-[0.98] disabled:cursor-default">
+      <Photo src={item.image_url} className="aspect-[16/10] w-full rounded-2xl" iconSize={34} dim={!item.is_available} />
+      <span className={`mx-1 mt-2.5 font-bold leading-tight ${item.is_available ? '' : 'text-ink-3'}`}>{item.name}</span>
+      {item.description && <span className="mx-1 mt-1 line-clamp-2 text-[13px] leading-snug text-ink-2">{item.description}</span>}
+      <span className="mx-1 mt-auto flex items-center justify-between pt-2.5">
+        <Price item={item} />
+        {item.is_available && <span aria-hidden className="grid size-8 place-items-center rounded-full bg-metal text-xl leading-none font-bold text-metal-ink">+</span>}
+      </span>
+    </button>
+  )
+}
+
+function RowCard({ item, onOpen }: { item: PublicItem; onOpen: () => void }) {
+  return (
+    <button onClick={() => item.is_available && onOpen()} disabled={!item.is_available}
+      className="flex w-full items-center gap-3.5 rounded-[20px] bg-surface p-2.5 text-left shadow-card transition enabled:hover:bg-surface-2 enabled:active:scale-[0.99] disabled:cursor-default">
+      <Photo src={item.image_url} className="size-21 shrink-0 rounded-2xl" dim={!item.is_available} />
+      <span className="min-w-0 flex-1">
+        <span className={`block font-bold ${item.is_available ? '' : 'text-ink-3'}`}>{item.name}</span>
+        {item.description && <span className="mt-0.5 line-clamp-2 block text-[13px] text-ink-2">{item.description}</span>}
+        <span className="mt-1.5 block"><Price item={item} /></span>
+      </span>
+    </button>
+  )
+}
+
 function groupRule(g: OptionGroup): string {
-  if (g.min === 1 && g.max === 1) return 'Escolha 1'
+  if (g.min === 1 && g.max === 1) return 'Obrigatório'
   if (g.min > 0) return g.min === g.max ? `Escolha ${g.min}` : `Escolha de ${g.min} a ${g.max}`
   return g.max === 1 ? 'Opcional' : `Até ${g.max}`
 }
@@ -158,53 +194,63 @@ function ItemSheet({ item, canOrder, onClose }: { item: PublicItem; canOrder: bo
   }
 
   return (
-    <Sheet open onClose={onClose} title={item.name}
+    <Sheet open bare onClose={onClose} title={item.name}
       footer={
         canOrder ? (
           <div className="flex items-center gap-3">
-            <Stepper value={qty} onChange={setQty} min={1} label="Quantidade" />
-            <Button variant="primary" className="flex-1" onClick={submit}>
-              Adicionar <span className="tabular">{money(fromCents(unit * qty))}</span>
+            <Stepper value={qty} onChange={setQty} min={1} label="Quantidade" size="lg" />
+            <Button variant="primary" className="min-h-14 flex-1 justify-between px-5 text-base" onClick={submit}>
+              <span>Adicionar</span><span className="tabular">{money(fromCents(unit * qty))}</span>
             </Button>
           </div>
-        ) : <p className="text-center text-sm text-ink-2">A loja está fechada agora — dá pra olhar o cardápio, mas não pedir.</p>
+        ) : <p className="py-2 text-center text-sm text-ink-2">A loja está fechada agora. Dá pra olhar o cardápio, mas não pedir.</p>
       }>
-      {item.image_url && <img src={item.image_url} alt="" className="mb-4 aspect-[16/10] w-full rounded-2xl object-cover" />}
-      {item.description && <p className="text-ink-2">{item.description}</p>}
-      <p className="tabular mt-2 font-bold text-brand">{money(item.price)}</p>
+      <div className="relative">
+        <Photo src={item.image_url} className="aspect-[16/10] w-full" iconSize={64} />
+        <CloseButton onClick={onClose} className="absolute top-4 left-4 shadow-float" />
+      </div>
+      <div className="relative -mt-7 rounded-t-[28px] bg-surface px-5 pt-6 pb-4">
+        <h2 className="font-display text-[1.9rem] leading-tight uppercase">{item.name}</h2>
+        {item.description && <p className="mt-2 text-ink-2">{item.description}</p>}
+        <p className="tabular mt-3 text-xl font-bold text-brand">{money(item.price)}</p>
 
-      {item.option_groups.map(g => {
-        const bad = tried && countIn(g) < g.min
-        return (
-          <fieldset key={g.id} className="mt-6">
-            <legend className="flex w-full items-baseline justify-between gap-3">
-              <span className="font-bold">{g.name}</span>
-              <span className={`text-sm ${bad ? 'font-bold text-danger' : 'text-ink-3'}`}>{groupRule(g)}</span>
-            </legend>
-            <div className="mt-2 divide-y divide-line rounded-2xl border border-line">
-              {g.options.map(o => {
-                const on = chosen.includes(o.id)
-                const full = !on && g.max > 1 && countIn(g) >= g.max
-                return (
-                  <label key={o.id} className={`flex min-h-12 cursor-pointer items-center gap-3 px-4 ${full ? 'opacity-45' : ''}`}>
-                    <input type={g.max === 1 ? 'radio' : 'checkbox'} name={g.id} checked={on} disabled={full}
-                      onChange={() => toggle(g, o.id)} className="size-5 accent-[var(--color-brand)]" />
-                    <span className="flex-1">{o.name}</span>
-                    {Number(o.price) > 0 && <span className="tabular text-sm text-ink-2">+ {money(o.price)}</span>}
-                  </label>
-                )
-              })}
-            </div>
-          </fieldset>
-        )
-      })}
+        {item.option_groups.map(g => {
+          const bad = tried && countIn(g) < g.min
+          return (
+            <fieldset key={g.id} className="mt-7">
+              <legend className="mb-2 flex w-full items-center justify-between gap-3">
+                <span className="text-[17px] font-bold">{g.name}</span>
+                <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${
+                  bad ? 'bg-danger text-white' : g.min > 0 ? 'bg-metal text-metal-ink' : 'bg-surface-2 text-ink-2'}`}>
+                  {groupRule(g)}
+                </span>
+              </legend>
+              <div className="grid gap-2">
+                {g.options.map(o => {
+                  const on = chosen.includes(o.id)
+                  const full = !on && g.max > 1 && countIn(g) >= g.max
+                  return (
+                    <label key={o.id} className={`flex min-h-13 cursor-pointer items-center gap-3 rounded-2xl px-4 transition ${
+                      on ? 'bg-brand-soft ring-2 ring-inset ring-brand' : 'bg-page'} ${full ? 'opacity-45' : ''}`}>
+                      <span className={`flex-1 ${on ? 'font-bold' : ''}`}>{o.name}</span>
+                      {Number(o.price) > 0 && <span className="tabular text-sm text-ink-2">+ {money(o.price)}</span>}
+                      <input type={g.max === 1 ? 'radio' : 'checkbox'} name={g.id} checked={on} disabled={full}
+                        onChange={() => toggle(g, o.id)} className="size-5 accent-[var(--color-brand)]" />
+                    </label>
+                  )
+                })}
+              </div>
+            </fieldset>
+          )
+        })}
 
-      <label className="mt-6 block">
-        <span className="font-bold">Alguma observação?</span>
-        <Textarea rows={2} maxLength={300} value={notes} onChange={e => setNotes(e.target.value)}
-          placeholder="Ex.: sem cebola, molho à parte" className="mt-2" />
-      </label>
-      {tried && missing.length > 0 && <p className="mt-3 text-sm text-danger">Falta escolher: {missing.map(g => g.name).join(', ')}.</p>}
+        <label className="mt-7 block">
+          <span className="text-[17px] font-bold">Alguma observação?</span>
+          <Textarea rows={2} maxLength={300} value={notes} onChange={e => setNotes(e.target.value)}
+            placeholder="Ex.: sem cebola, molho à parte" className="mt-2" />
+        </label>
+        {tried && missing.length > 0 && <p className="mt-3 text-sm font-bold text-danger">Falta escolher: {missing.map(g => g.name).join(', ')}.</p>}
+      </div>
     </Sheet>
   )
 }

@@ -28,8 +28,8 @@ export default function StoreSettingsPage() {
   const anyPayment = s.accepts_cash || s.accepts_card_on_delivery || s.accepts_pix_on_delivery || s.accepts_pix_online
 
   return (
-    <div className="mx-auto max-w-3xl p-4 pb-28">
-      <h1 className="text-3xl font-extrabold">Configurações da loja</h1>
+    <div className="mx-auto max-w-3xl px-5 py-6 lg:px-8 pb-28">
+      <h1 className="text-[1.9rem] uppercase">Configurações da loja</h1>
 
       <Block title="Identidade">
         <Field label="Nome da loja"><Input value={s.name} onChange={e => set('name', e.target.value)} /></Field>

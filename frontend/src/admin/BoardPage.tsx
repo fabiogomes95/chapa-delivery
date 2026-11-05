@@ -84,14 +84,17 @@ export default function BoardPage() {
   const sel = orders.find(o => o.id === selected) ?? null
 
   return (
-    <div className="p-4">
-      <div className="mb-4 flex flex-wrap items-center gap-3">
-        <span className={`inline-flex items-center gap-2 text-sm ${live ? 'text-ok' : 'text-danger'}`}>
-          <span className={`size-2.5 rounded-full ${live ? 'bg-ok' : 'bg-danger'}`} aria-hidden />
-          {live ? 'Conectado — pedidos novos aparecem sozinhos' : 'Reconectando… a lista atualiza a cada 30s'}
+    <div className="px-5 py-6 lg:px-8">
+      <div className="mb-6 flex flex-wrap items-center gap-x-5 gap-y-3">
+        <h1 className="text-[1.9rem] uppercase">Pedidos</h1>
+        <span className={`inline-flex items-center gap-2 text-sm font-bold ${live ? 'text-ok' : 'text-danger'}`}
+          title={live ? 'Pedidos novos aparecem sozinhos' : 'A lista atualiza a cada 30s enquanto reconecta'}>
+          <span className={`size-2 rounded-full ${live ? 'bg-ok animate-pulse' : 'bg-danger'}`} aria-hidden />
+          {live ? 'Ao vivo' : 'Reconectando…'}
         </span>
+        <span className="flex-1" />
         {!sound && (
-          <Button variant="primary" className="min-h-9 text-sm" onClick={() => { setSound(unlockSound()); ding() }}>
+          <Button variant="primary" onClick={() => { setSound(unlockSound()); ding() }}>
             Ativar som de pedido novo
           </Button>
         )}
@@ -105,22 +108,23 @@ export default function BoardPage() {
         )}
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <div className="grid items-start gap-5 md:grid-cols-2 xl:grid-cols-4">
         {COLUMNS.map(col => {
           const list = orders
             .filter(o => col.statuses.includes(o.status))
             .sort((a, b) => +new Date(a.received_at ?? a.created_at) - +new Date(b.received_at ?? b.created_at))
           return (
-            <section key={col.title} className="flex min-h-40 flex-col rounded-2xl bg-surface-2 p-3">
-              <h2 className="mb-3 flex items-center justify-between px-1 text-lg font-bold">
+            <section key={col.title} className="flex flex-col">
+              <h2 className="mb-3 flex items-center gap-2 px-1 text-sm font-bold tracking-[0.08em] text-ink-2 uppercase">
                 {col.title}
-                <span className="tabular rounded-full bg-surface px-2.5 text-base">{list.length}</span>
+                <span className={`tabular grid h-6 min-w-6 place-items-center rounded-full px-1.5 text-[13px] tracking-normal ${
+                  list.length ? 'bg-metal text-metal-ink' : 'bg-surface-2 text-ink-2'}`}>{list.length}</span>
               </h2>
               <div className="grid gap-3">
                 {list.map(o => (
                   <OrderCard key={o.id} order={o} isNew={fresh.has(o.id)} onOpen={() => setSelected(o.id)} onAdvance={() => advance(o)} />
                 ))}
-                {list.length === 0 && <p className="px-1 py-6 text-center text-sm text-ink-3">Nada aqui.</p>}
+                {list.length === 0 && <p className="rounded-[20px] border border-dashed border-line px-4 py-8 text-center text-sm text-ink-2">Nada aqui.</p>}
               </div>
             </section>
           )
@@ -129,11 +133,11 @@ export default function BoardPage() {
 
       {closed.length > 0 && (
         <section className="mt-8">
-          <button onClick={() => setShowClosed(v => !v)} className="font-bold text-brand">
+          <button onClick={() => setShowClosed(v => !v)} className="min-h-11 font-bold text-brand">
             {showClosed ? 'Esconder' : 'Mostrar'} encerrados hoje ({closed.length})
           </button>
           {showClosed && (
-            <ul className="mt-3 divide-y divide-line rounded-2xl bg-surface">
+            <ul className="mt-3 divide-y divide-line overflow-hidden rounded-[20px] bg-surface shadow-card">
               {closed.map(o => (
                 <li key={o.id}>
                   <button onClick={() => setSelected(o.id)} className="flex w-full items-center gap-4 px-4 py-3 text-left hover:bg-surface-2">
@@ -159,31 +163,33 @@ export default function BoardPage() {
 
 function OrderCard({ order: o, isNew, onOpen, onAdvance }: { order: AdminOrder; isNew: boolean; onOpen: () => void; onAdvance: () => void }) {
   const since = minutesSince(o.received_at ?? o.created_at)
-  // tom do cartão envelhece: dentro do prazo → normal; passou de 75% → atenção; passou do prazo → atrasado
+  // o cartão "envelhece": dentro do prazo → normal; passou de 75% → relógio dourado; passou do prazo → anel vermelho
   const late = since > o.estimated_minutes
   const warn = !late && since > o.estimated_minutes * 0.75
   const next = nextAction(o)
-  const count = o.items.reduce((s, i) => s + i.quantity, 0)
+  const summary = o.items.map(i => `${i.quantity}× ${i.name}`).join(', ')
+  const paid = o.payment_status === 'paid'
 
   return (
-    <article className={`rounded-xl border-l-4 bg-surface p-3 shadow-sm ${isNew ? 'card-new' : ''} ${
-      late ? 'border-danger' : warn ? 'border-accent' : 'border-brand'}`}>
+    <article className={`rounded-[20px] bg-surface p-3.5 shadow-card ${isNew ? 'card-new' : ''} ${late ? 'ring-2 ring-danger' : ''}`}>
       <button onClick={onOpen} className="block w-full text-left">
         <div className="flex items-baseline justify-between gap-2">
-          <span className="tabular font-display text-2xl font-extrabold">#{o.code}</span>
-          <span className={`tabular text-sm font-bold ${late ? 'text-danger' : 'text-ink-2'}`}>{since} min</span>
+          <span className="tabular font-display text-[1.7rem] leading-none">#{o.code}</span>
+          <span className={`tabular text-[13px] font-bold ${late ? 'text-danger' : warn ? 'text-brand' : 'text-ink-2'}`}>
+            {late ? `atrasado ${since - o.estimated_minutes} min` : `há ${since} min`}
+          </span>
         </div>
-        <p className="truncate font-bold">{o.customer_name}</p>
-        <p className="text-sm text-ink-2">
-          {o.fulfillment === 'delivery' ? `Entrega, ${o.zone_name}` : 'Retirada'}
-        </p>
-        <p className="mt-1 text-sm">
-          {count} {count === 1 ? 'item' : 'itens'}, <span className="tabular font-bold">{money(o.total)}</span>
-          {o.payment_status === 'paid' ? <span className="ml-1 text-ok">pago</span> : <span className="ml-1 text-ink-2">cobrar</span>}
-        </p>
-        {o.notes && <p className="mt-1 truncate text-sm italic text-ink-2">“{o.notes}”</p>}
+        <p className="mt-2 truncate font-bold">{o.customer_name}</p>
+        <p className="mt-0.5 line-clamp-2 text-sm text-ink-2">{summary}</p>
+        {o.notes && <p className="mt-1 truncate text-sm text-brand">“{o.notes}”</p>}
+        <div className="mt-2.5 flex flex-wrap gap-1.5 text-[12.5px] font-bold">
+          <span className="rounded-full bg-surface-2 px-2.5 py-1">{o.fulfillment === 'delivery' ? `Entrega · ${o.zone_name}` : 'Retirada'}</span>
+          <span className={`tabular rounded-full px-2.5 py-1 ${paid ? 'bg-ok-soft text-ok' : 'bg-brand-soft text-brand'}`}>
+            {paid ? `Pago · ${money(o.total)}` : `Cobrar ${money(o.total)}`}
+          </span>
+        </div>
       </button>
-      {next && <Button variant={o.status === 'received' ? 'primary' : 'brand'} className="mt-3 w-full" onClick={onAdvance}>{next.label}</Button>}
+      {next && <Button variant={o.status === 'received' ? 'primary' : 'ghost'} className="mt-3 w-full" onClick={onAdvance}>{next.label}</Button>}
     </article>
   )
 }
