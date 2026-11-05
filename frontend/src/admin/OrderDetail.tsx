@@ -67,7 +67,8 @@ export default function OrderDetail({ order: o, storeName, fakePix, onClose, onC
                 <span className="tabular w-8 text-lg font-bold text-brand">{i.quantity}×</span>
                 <span className="flex-1">
                   <span className="font-bold">{i.name}</span>
-                  {i.options.map((op, k) => <span key={k} className="block text-sm text-ink-2">{op.group}: {op.name}</span>)}
+                  {/* só o nome da opção, como na comanda: "Combo com batata e refri" já diz tudo */}
+                  {i.options.length > 0 && <span className="block text-sm text-ink-2">{i.options.map(op => op.name).join(', ')}</span>}
                   {i.notes && <span className="mt-1 block rounded-md bg-accent/25 px-2 py-0.5 text-sm">{i.notes}</span>}
                 </span>
                 <span className="tabular">{money(i.line_total)}</span>
