@@ -1,0 +1,93 @@
+@import "tailwindcss";
+
+/*
+ * Paleta "Chapa"
+ *   brand  — tijolo queimado: identidade, cabeçalho, preços, seleção
+ *   accent — mostarda: SÓ a ação principal (sacola, fazer pedido, aceitar)
+ *   danger — carmim: erro, cancelado, pedido atrasado. Propositalmente mais
+ *            frio que o tijolo, para "atrasado" nunca ser confundido com a marca.
+ *
+ * As cores são variáveis em :root e o modo escuro só redefine as variáveis —
+ * as classes (bg-surface, text-ink…) não mudam. Mesmo truque do BarrioERP.
+ */
+@theme {
+  --font-display: "Anton", Impact, "Arial Narrow", sans-serif;
+  --font-sans: "Archivo", ui-sans-serif, system-ui, sans-serif;
+
+  --color-brand: #7e3519;
+  --color-brand-2: #94421f;
+  --color-brand-soft: #f4e7e0;
+  --color-accent: #e8a93a;
+  --color-accent-ink: #3a2504;
+  --color-danger: #d21f3c;
+  --color-danger-soft: #fce6ea;
+  --color-ok: #2e7d4f;
+  --color-ok-soft: #e3f2e8;
+
+  --color-page: #f7f6f4;
+  --color-surface: #ffffff;
+  --color-surface-2: #efedea;
+  --color-line: #e2deda;
+  --color-ink: #2a1e19;
+  --color-ink-2: #66574f;
+  --color-ink-3: #9a8c84;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --color-brand: #c2602f;
+    --color-brand-2: #d06d3a;
+    --color-brand-soft: #3a2318;
+    --color-page: #15100e;
+    --color-surface: #1e1714;
+    --color-surface-2: #2a211d;
+    --color-line: #3a2e28;
+    --color-ink: #f2ece8;
+    --color-ink-2: #c2b4ac;
+    --color-ink-3: #8c7d75;
+    --color-danger: #f0506a;
+    --color-danger-soft: #3d151b;
+    --color-ok-soft: #15301f;
+  }
+}
+:root[data-theme="dark"] {
+  --color-brand: #c2602f;
+  --color-brand-2: #d06d3a;
+  --color-brand-soft: #3a2318;
+  --color-page: #15100e;
+  --color-surface: #1e1714;
+  --color-surface-2: #2a211d;
+  --color-line: #3a2e28;
+  --color-ink: #f2ece8;
+  --color-ink-2: #c2b4ac;
+  --color-ink-3: #8c7d75;
+  --color-danger: #f0506a;
+  --color-danger-soft: #3d151b;
+  --color-ok-soft: #15301f;
+}
+
+html { -webkit-text-size-adjust: 100%; }
+body {
+  background: var(--color-page);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.5;
+}
+/* Anton (letreiro) só no título da página e no número do pedido; o resto é a sans em negrito.
+   Anton tem um peso só — negrito sintético borraria o desenho dele. */
+h1, .font-display { font-family: var(--font-display); font-weight: 400 !important; font-synthesis: none; letter-spacing: 0.01em; line-height: 1.05; }
+h2, h3 { line-height: 1.2; }
+
+:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; border-radius: 6px; }
+
+.tabular { font-variant-numeric: tabular-nums; }
+
+@keyframes slide-up { from { transform: translateY(100%); } to { transform: translateY(0); } }
+.sheet-enter { animation: slide-up 220ms cubic-bezier(.2,.8,.2,1); }
+@keyframes pulse-new { 0%, 100% { box-shadow: 0 0 0 0 rgb(232 169 58 / .0); } 50% { box-shadow: 0 0 0 6px rgb(232 169 58 / .55); } }
+.card-new { animation: pulse-new 1.4s ease-in-out 4; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
