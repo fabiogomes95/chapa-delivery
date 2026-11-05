@@ -55,85 +55,90 @@ export default function TrackPage() {
   const done = order.status === 'completed'
   const cancelled = order.status === 'cancelled'
 
+  const whatsapp = order.store_whatsapp && (
+    <a href={`https://wa.me/${order.store_whatsapp}?text=${encodeURIComponent(`Olá! Sobre o pedido #${order.code}`)}`}
+      target="_blank" rel="noreferrer"
+      className="flex min-h-13 items-center justify-center gap-2.5 rounded-[18px] bg-surface font-bold shadow-card hover:bg-surface-2">
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a9 9 0 0 1-13.5 7.8L3 21l1.2-4.5A9 9 0 1 1 21 12z" /></svg>
+      Falar com a loja no WhatsApp
+    </a>
+  )
+
   return (
-    <div className="min-h-dvh">
-      <header className={`${cancelled ? 'bg-danger' : 'bg-brand'} text-white`}>
-        <div className="mx-auto max-w-xl px-5 pt-6 pb-8">
-          <Link to="/" className="text-sm text-white/75 underline">Voltar ao cardápio</Link>
-          <p className="mt-6 text-white/75">Pedido</p>
-          <p className="tabular font-display text-[4.5rem] leading-none font-extrabold">#{order.code}</p>
-          <p className="mt-4 text-2xl font-bold" aria-live="polite">{stepLabel(order.status, pickup)}</p>
+    <div className="min-h-dvh pb-16">
+      <header className={`rounded-b-[28px] ${cancelled ? 'bg-danger-soft' : 'bg-surface'}`}>
+        <div className="mx-auto max-w-xl px-5 pt-3 pb-7">
+          <Link to="/" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-ink-2 hover:text-ink">
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 6l-6 6 6 6" /></svg>
+            Voltar ao cardápio
+          </Link>
+          <p className="mt-4 text-ink-2">Pedido</p>
+          <h1 className="tabular text-[4rem] leading-none">#{order.code}</h1>
+          <p className={`mt-4 text-2xl font-bold ${cancelled ? 'text-danger' : ''}`} aria-live="polite">{stepLabel(order.status, pickup)}</p>
           {!done && !cancelled && order.status !== 'awaiting_payment' && (
-            <p className="mt-1 text-white/80">Previsão: até {time(eta.toISOString())}</p>
+            <p className="mt-1 text-ink-2">Previsão: até {time(eta.toISOString())}</p>
           )}
-          {cancelled && order.cancel_reason && <p className="mt-1 text-white/90">{order.cancel_reason}</p>}
+          {cancelled && order.cancel_reason && <p className="mt-1 text-ink">{order.cancel_reason}</p>}
+
+          {!cancelled && order.status !== 'awaiting_payment' && (
+            <ol className="mt-6 grid gap-1.5" style={{ gridTemplateColumns: `repeat(${steps.length - 1}, minmax(0, 1fr))` }} aria-label="Andamento do pedido">
+              {steps.slice(1).map(s => {
+                const at = reached.get(s) ?? (s === 'ready' ? reached.get('out_for_delivery') : undefined)
+                const isDone = RANK[s] <= rank
+                return (
+                  <li key={s} className="flex flex-col gap-2" aria-current={s === order.status ? 'step' : undefined}>
+                    <span className={`h-1.5 rounded-full ${isDone ? 'bg-brand' : 'bg-surface-2'}`} />
+                    <span className={`text-xs leading-tight font-bold ${isDone ? 'text-ink' : 'text-ink-2'}`}>
+                      {stepLabel(s, pickup)}
+                      {at && <span className="tabular block font-normal text-ink-2">{time(at)}</span>}
+                    </span>
+                  </li>
+                )
+              })}
+            </ol>
+          )}
         </div>
       </header>
 
-      <main className="mx-auto max-w-xl px-5 pb-16">
+      <main className="mx-auto grid max-w-xl gap-3 px-4 pt-4">
         {order.status === 'awaiting_payment' && order.pix && <PixBox pix={order.pix} />}
 
-        {!cancelled && order.status !== 'awaiting_payment' && (
-          <ol className="mt-8" aria-label="Andamento do pedido">
-            {steps.map((s, i) => {
-              const at = reached.get(s) ?? (s === 'ready' ? reached.get('out_for_delivery') : undefined)
-              const isDone = RANK[s] <= rank
-              const current = isDone && (i === steps.length - 1 || RANK[steps[i + 1]] > rank)
-              return (
-                <li key={s} className="relative flex gap-4 pb-6 last:pb-0">
-                  {i < steps.length - 1 && (
-                    <span className={`absolute top-7 left-[13px] h-[calc(100%-1.5rem)] w-0.5 ${RANK[steps[i + 1]] <= rank ? 'bg-brand' : 'bg-line'}`} aria-hidden />
-                  )}
-                  <span className={`relative z-10 grid size-7 shrink-0 place-items-center rounded-full border-2 text-sm ${
-                    isDone ? 'border-brand bg-brand text-white' : 'border-line bg-surface'} ${current && !done ? 'ring-4 ring-accent/60' : ''}`}>
-                    {isDone ? '✓' : ''}
-                  </span>
-                  <span className="flex flex-1 items-baseline justify-between gap-3 pt-0.5">
-                    <span className={isDone ? 'font-bold' : 'text-ink-3'}>{stepLabel(s, pickup)}</span>
-                    {at && <span className="tabular text-sm text-ink-2">{time(at)}</span>}
-                  </span>
-                </li>
-              )
-            })}
-          </ol>
-        )}
+        {whatsapp}
 
-        <section className="mt-10">
-          <h2 className="text-lg font-bold">Resumo</h2>
-          <ul className="mt-3 divide-y divide-line">
+        <section className="rounded-3xl bg-surface p-4 shadow-card">
+          <h2 className="text-[17px] font-bold">{pickup ? 'Retirada' : 'Entrega'}</h2>
+          {order.address_line
+            ? <p className="mt-0.5 text-ink-2">{order.address_line} · {order.zone_name}</p>
+            : <p className="mt-0.5 text-ink-2">Retire no balcão da loja.</p>}
+          <p className="mt-2.5">
+            <b>{paymentLabel[order.payment_method]}</b>
+            {order.payment_status === 'paid' && <span className="font-bold text-ok"> · pago</span>}
+            {order.change_for && <span className="text-ink-2"> · troco para {money(order.change_for)}</span>}
+          </p>
+        </section>
+
+        <section className="rounded-3xl bg-surface p-4 shadow-card">
+          <h2 className="text-[17px] font-bold">Seu pedido</h2>
+          <ul className="mt-2 divide-y divide-line">
             {order.items.map((i, idx) => (
-              <li key={idx} className="flex gap-3 py-3">
+              <li key={idx} className="flex gap-3 py-2.5">
                 <span className="tabular font-bold text-brand">{i.quantity}×</span>
                 <span className="flex-1">
                   {i.name}
-                  {i.options.length > 0 && <span className="block text-sm text-ink-2">{i.options.map(o => o.name).join(', ')}</span>}
-                  {i.notes && <span className="block text-sm italic text-ink-2">“{i.notes}”</span>}
+                  {i.options.length > 0 && <span className="block text-[13px] text-ink-2">{i.options.map(o => o.name).join(', ')}</span>}
+                  {i.notes && <span className="block text-[13px] italic text-ink-2">“{i.notes}”</span>}
                 </span>
                 <span className="tabular">{money(i.line_total)}</span>
               </li>
             ))}
           </ul>
-          <dl className="tabular mt-3 grid grid-cols-[1fr_auto] gap-y-1 border-t border-line pt-3">
+          <dl className="tabular mt-2 grid grid-cols-[1fr_auto] gap-y-1.5 border-t border-line pt-3">
             <dt className="text-ink-2">Itens</dt><dd>{money(order.subtotal)}</dd>
             {!pickup && (<><dt className="text-ink-2">Entrega ({order.zone_name})</dt><dd>{money(order.delivery_fee)}</dd></>)}
-            {Number(order.discount) > 0 && (<><dt className="text-ink-2">Desconto{order.coupon_code ? ` (${order.coupon_code})` : ''}</dt><dd className="text-ok">−{money(order.discount)}</dd></>)}
-            <dt className="font-bold">Total</dt><dd className="font-bold">{money(order.total)}</dd>
+            {Number(order.discount) > 0 && (<><dt className="text-ink-2">Desconto{order.coupon_code ? ` (${order.coupon_code})` : ''}</dt><dd className="font-bold text-ok">−{money(order.discount)}</dd></>)}
+            <dt className="text-lg font-bold">Total</dt><dd className="text-lg font-bold">{money(order.total)}</dd>
           </dl>
-          <p className="mt-3 text-sm text-ink-2">
-            {paymentLabel[order.payment_method]}
-            {order.payment_status === 'paid' && ' (pago)'}
-            {order.change_for && `, troco para ${money(order.change_for)}`}
-          </p>
-          {order.address_line && <p className="mt-1 text-sm text-ink-2">Entregar em {order.address_line}, {order.zone_name}</p>}
         </section>
-
-        {order.store_whatsapp && (
-          <a href={`https://wa.me/${order.store_whatsapp}?text=${encodeURIComponent(`Olá! Sobre o pedido #${order.code}`)}`}
-            target="_blank" rel="noreferrer"
-            className="mt-8 flex min-h-12 items-center justify-center rounded-xl border border-line bg-surface font-bold text-brand">
-            Falar com a loja no WhatsApp
-          </a>
-        )}
       </main>
     </div>
   )
@@ -146,7 +151,7 @@ function PixBox({ pix }: { pix: NonNullable<PublicOrder['pix']> }) {
 
   useEffect(() => {
     if (!pix.qr_code_base64 && canvas.current) {
-      QRCode.toCanvas(canvas.current, pix.qr_code, { width: 232, margin: 1, color: { dark: '#7E3519', light: '#FFFFFF' } })
+      QRCode.toCanvas(canvas.current, pix.qr_code, { width: 232, margin: 1, color: { dark: '#0D0E11', light: '#FFFFFF' } })
     }
   }, [pix])
   useEffect(() => {
@@ -162,11 +167,11 @@ function PixBox({ pix }: { pix: NonNullable<PublicOrder['pix']> }) {
   const ss = Math.max(0, Math.floor((left % 60000) / 1000))
 
   return (
-    <section className="-mt-4 rounded-3xl border border-line bg-surface p-5 text-center shadow-sm">
+    <section className="rounded-3xl bg-surface p-5 text-center shadow-card">
       <p className="font-bold">Pague {money(pix.amount)} com Pix para a loja começar a preparar</p>
       <div className="mt-4 flex justify-center">
         {pix.qr_code_base64
-          ? <img src={`data:image/png;base64,${pix.qr_code_base64}`} alt="QR Code Pix" className="size-58 rounded-xl" />
+          ? <img src={`data:image/png;base64,${pix.qr_code_base64}`} alt="QR Code Pix" className="size-58 rounded-xl bg-white p-2" />
           : <canvas ref={canvas} aria-label="QR Code Pix" className="rounded-xl" />}
       </div>
       <p className="mt-3 text-sm text-ink-2">No celular? Copie o código e cole no app do banco, em Pix Copia e Cola.</p>

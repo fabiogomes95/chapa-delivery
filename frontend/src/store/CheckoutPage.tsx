@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Button, ErrorNote, Field, Input, Select, Spinner, Stepper, Textarea } from '../components/ui'
+import { Button, Card, ErrorNote, Field, Input, Photo, Segmented, Select, Spinner, Stepper, Textarea } from '../components/ui'
 import { api } from '../lib/api'
 import { toApiItems, useCart } from '../lib/cart'
-import { cents, money, paymentLabel } from '../lib/format'
+import { cents, money, paymentLabel, phone as fmtPhone } from '../lib/format'
 import type { Fulfillment, PaymentMethod, PublicStore, Quote, Zone } from '../lib/types'
 import { rememberOrder, saveCustomer, savedCustomer } from './recent'
 
@@ -13,6 +13,13 @@ const maskPhone = (v: string) => {
   if (d.length <= 6) return `(${d.slice(0, 2)}) ${d.slice(2)}`
   if (d.length <= 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`
   return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`
+}
+
+const paymentHint: Record<PaymentMethod, string> = {
+  pix_online: 'QR Code na próxima tela',
+  pix_on_delivery: 'Paga ao receber',
+  card_on_delivery: 'Maquininha na entrega',
+  cash: 'Avise se precisa de troco',
 }
 
 export default function CheckoutPage() {
@@ -37,6 +44,10 @@ export default function CheckoutPage() {
   const [needsChange, setNeedsChange] = useState(false)
   const [changeFor, setChangeFor] = useState('')
   const [notes, setNotes] = useState('')
+  // Quem já pediu neste celular vê endereço e dados resumidos; "Trocar" abre o formulário.
+  // Decidido só na abertura: o formulário não pode fechar sozinho enquanto a pessoa digita.
+  const [editAddr, setEditAddr] = useState(() => !(saved?.zoneId && saved.street && saved.number))
+  const [editMe, setEditMe] = useState(() => !(saved?.name && saved.phone))
   // couponInput = o que está no campo; coupon = o que o cliente mandou aplicar
   // (só esse vai para a cotação, para não consultar a cada letra digitada)
   const [couponInput, setCouponInput] = useState('')
@@ -82,7 +93,7 @@ export default function CheckoutPage() {
       <Shell>
         <div className="py-16 text-center">
           <p className="text-lg">Sua sacola está vazia.</p>
-          <Link to="/" className="mt-4 inline-block font-bold text-brand underline">Ver o cardápio</Link>
+          <Link to="/" className="mt-4 inline-flex min-h-11 items-center font-bold text-brand underline">Ver o cardápio</Link>
         </div>
       </Shell>
     )
@@ -102,6 +113,10 @@ export default function CheckoutPage() {
   }
   const hasErrors = Object.values(errors).some(Boolean)
   const show = (e: string | null) => (tried ? e : null)
+  // bairro salvo que saiu da lista de entrega → reabre o formulário para escolher outro
+  const showAddrForm = editAddr || !zoneId
+  const showMeForm = editMe
+  const zone = zones.find(z => z.id === zoneId)
 
   const submit = async () => {
     setTried(true); setSubmitErr(null)
@@ -139,39 +154,41 @@ export default function CheckoutPage() {
 
   return (
     <Shell>
-      <Section title="Sua sacola">
+      <Card className="py-1.5">
         <ul className="divide-y divide-line">
           {cart.lines.map(l => (
-            <li key={l.key} className="flex items-start gap-3 py-3">
+            <li key={l.key} className="flex items-center gap-3 py-3">
+              <Photo src={l.imageUrl ?? null} className="size-14 shrink-0 rounded-2xl" iconSize={22} />
               <div className="min-w-0 flex-1">
-                <p className="font-bold">{l.name}</p>
-                {l.optionNames.length > 0 && <p className="text-sm text-ink-2">{l.optionNames.join(', ')}</p>}
-                {l.notes && <p className="text-sm italic text-ink-2">“{l.notes}”</p>}
-                <p className="tabular mt-1 text-sm text-ink-2">{money(l.unitCents / 100)} cada</p>
+                <p className="font-bold leading-tight">{l.name}</p>
+                {l.optionNames.length > 0 && <p className="mt-0.5 text-[13px] text-ink-2">{l.optionNames.join(', ')}</p>}
+                {l.notes && <p className="text-[13px] italic text-ink-2">“{l.notes}”</p>}
+                <p className="tabular mt-1 text-sm font-bold">{money(l.unitCents / 100)}</p>
               </div>
               <Stepper value={l.quantity} onChange={q => cart.setQty(l.key, q)} min={0} label={`Quantidade de ${l.name}`} />
             </li>
           ))}
         </ul>
-        <Link to="/" className="mt-2 inline-block text-sm font-bold text-brand">Adicionar mais itens</Link>
-      </Section>
+        <Link to="/" className="inline-flex min-h-11 items-center text-sm font-bold text-brand">+ Adicionar mais itens</Link>
+      </Card>
 
-      <Section title="Como você quer receber?">
-        <div className="grid grid-cols-2 gap-2" role="radiogroup">
-          {(['delivery', 'pickup'] as const).map(f => {
-            const allowed = f === 'delivery' ? store.accepts_delivery : store.accepts_pickup
-            return (
-              <button key={f} type="button" role="radio" aria-checked={fulfillment === f} disabled={!allowed}
-                onClick={() => setFulfillment(f)}
-                className={`min-h-14 rounded-xl border-2 px-3 font-bold disabled:opacity-40 ${fulfillment === f ? 'border-brand bg-brand-soft text-brand' : 'border-line bg-surface'}`}>
-                {f === 'delivery' ? 'Entrega' : 'Retirar no local'}
-              </button>
-            )
-          })}
-        </div>
-        {fulfillment === 'pickup' && store.address && <p className="mt-3 text-sm text-ink-2">Retirada em: {store.address}</p>}
+      <Card className="mt-3">
+        <Segmented label="Como você quer receber?" value={fulfillment} onChange={setFulfillment}
+          options={[
+            { value: 'delivery', label: 'Entrega', disabled: !store.accepts_delivery },
+            { value: 'pickup', label: 'Retirar no local', disabled: !store.accepts_pickup },
+          ]} />
 
-        {fulfillment === 'delivery' && (
+        {fulfillment === 'pickup' && store.address && (
+          <Summary icon={<PinIcon />} title="Retirada no local" sub={store.address} />
+        )}
+
+        {fulfillment === 'delivery' && !showAddrForm && (
+          <Summary icon={<PinIcon />} title={`${street}, ${number}${complement ? ` — ${complement}` : ''}`}
+            sub={`${zone?.name ?? ''} · entrega ${quote ? money(quote.delivery_fee) : '…'}`}
+            onChange={() => setEditAddr(true)} />
+        )}
+        {fulfillment === 'delivery' && showAddrForm && (
           <div className="mt-4 grid grid-cols-6 gap-3">
             <Field label="Bairro" error={show(errors.zone)} className="col-span-6">
               <Select value={zoneId} onChange={e => setZoneId(e.target.value)}>
@@ -179,7 +196,7 @@ export default function CheckoutPage() {
                 {zones.map(z => <option key={z.id} value={z.id}>{z.name} (entrega {money(z.fee)})</option>)}
               </Select>
             </Field>
-            {zones.length === 0 && <p className="col-span-6 text-sm text-danger">Nenhum bairro com entrega cadastrado — escolha retirada.</p>}
+            {zones.length === 0 && <p className="col-span-6 text-sm text-danger">Nenhum bairro com entrega cadastrado. Escolha retirada.</p>}
             <Field label="Rua" error={show(errors.street)} className="col-span-4">
               <Input value={street} onChange={e => setStreet(e.target.value)} autoComplete="address-line1" />
             </Field>
@@ -194,30 +211,36 @@ export default function CheckoutPage() {
             </Field>
           </div>
         )}
-      </Section>
 
-      <Section title="Seus dados">
-        <div className="grid gap-3">
-          <Field label="Nome" error={show(errors.name)}>
-            <Input value={name} onChange={e => setName(e.target.value)} autoComplete="name" />
-          </Field>
-          <Field label="Celular (WhatsApp)" error={show(errors.phone)} hint="Para a loja te avisar se precisar.">
-            <Input value={phone} onChange={e => setPhone(maskPhone(e.target.value))} inputMode="tel" autoComplete="tel" placeholder="(84) 99999-9999" />
-          </Field>
+        <div className="mt-4 border-t border-line pt-1">
+          {!showMeForm ? (
+            <Summary icon={<PersonIcon />} title={name} sub={`${fmtPhone(digits)} · lembrado neste celular`} onChange={() => setEditMe(true)} />
+          ) : (
+            <div className="mt-3 grid gap-3">
+              <Field label="Seu nome" error={show(errors.name)}>
+                <Input value={name} onChange={e => setName(e.target.value)} autoComplete="name" />
+              </Field>
+              <Field label="Celular (WhatsApp)" error={show(errors.phone)} hint="Para a loja te avisar se precisar.">
+                <Input value={phone} onChange={e => setPhone(maskPhone(e.target.value))} inputMode="tel" autoComplete="tel" placeholder="(38) 99999-9999" />
+              </Field>
+            </div>
+          )}
         </div>
-      </Section>
+      </Card>
 
-      <Section title="Pagamento">
-        <div className="grid gap-2" role="radiogroup">
+      <Card className="mt-3">
+        <h2 className="mb-3 text-[17px] font-bold">Pagamento</h2>
+        <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Forma de pagamento">
           {store.payment_methods.map(m => (
-            <label key={m} className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border-2 px-4 ${payment === m ? 'border-brand bg-brand-soft' : 'border-line bg-surface'}`}>
-              <input type="radio" name="pay" checked={payment === m} onChange={() => setPayment(m)} className="size-5 accent-[var(--color-brand)]" />
-              <span className="flex-1 font-bold">{paymentLabel[m]}</span>
-              {m === 'pix_online' && <span className="text-sm text-ink-2">QR Code na próxima tela</span>}
-            </label>
+            <button key={m} type="button" role="radio" aria-checked={payment === m} onClick={() => setPayment(m)}
+              className={`flex min-h-16 flex-col justify-center rounded-2xl px-3 py-2.5 text-left transition ${
+                payment === m ? 'bg-brand-soft ring-2 ring-inset ring-brand' : 'bg-page hover:bg-surface-2'}`}>
+              <span className="font-bold">{paymentLabel[m]}</span>
+              <span className="text-xs text-ink-2">{paymentHint[m]}</span>
+            </button>
           ))}
         </div>
-        {show(errors.payment) && <p className="mt-2 text-sm text-danger">{errors.payment}</p>}
+        {show(errors.payment) && <p className="mt-2 text-sm font-bold text-danger">{errors.payment}</p>}
 
         {payment === 'pix_online' && (
           <Field label="E-mail" error={show(errors.email)} className="mt-4" hint="O banco exige um e-mail para emitir o Pix.">
@@ -226,7 +249,7 @@ export default function CheckoutPage() {
         )}
         {payment === 'cash' && (
           <div className="mt-4 grid gap-3">
-            <label className="flex items-center gap-3">
+            <label className="flex min-h-11 items-center gap-3">
               <input type="checkbox" checked={needsChange} onChange={e => setNeedsChange(e.target.checked)} className="size-5 accent-[var(--color-brand)]" />
               Vou precisar de troco
             </label>
@@ -237,77 +260,95 @@ export default function CheckoutPage() {
             )}
           </div>
         )}
-      </Section>
+      </Card>
 
-      <Section title="Observação para a loja">
-        <Textarea rows={2} maxLength={500} value={notes} onChange={e => setNotes(e.target.value)} placeholder="Opcional" />
-      </Section>
-
-      <Section title="Cupom de desconto">
-        {quote?.coupon_code ? (
-          <div className="flex min-h-12 items-center gap-3 rounded-xl border-2 border-ok bg-ok-soft px-4">
-            <span className="flex-1"><b>{quote.coupon_code}</b> aplicado: −{money(quote.discount)}</span>
-            <Button variant="quiet" className="min-h-9" onClick={() => { setCoupon(''); setCouponInput('') }}>Remover cupom</Button>
-          </div>
-        ) : (
+      {quote?.coupon_code ? (
+        <div className="mt-3 flex min-h-14 items-center gap-3 rounded-[20px] bg-ok-soft pr-2 pl-4 ring-[1.5px] ring-inset ring-ok">
+          <TagIcon />
+          <span className="flex-1"><b>{quote.coupon_code}</b> aplicado: −{money(quote.discount)}</span>
+          <Button variant="quiet" className="min-h-10" onClick={() => { setCoupon(''); setCouponInput('') }}>Remover cupom</Button>
+        </div>
+      ) : (
+        <Card className="mt-3">
           <form className="flex items-start gap-2" onSubmit={e => { e.preventDefault(); setCoupon(couponInput.trim()) }}>
-            <Field label="Código do cupom" className="flex-1" error={coupon && couponInput.trim() === coupon ? quote?.coupon_error : null}>
+            <Field label="Cupom de desconto" className="flex-1" error={coupon && couponInput.trim() === coupon ? quote?.coupon_error : null}>
               <Input value={couponInput} onChange={e => setCouponInput(e.target.value.toUpperCase())}
                 autoCapitalize="characters" autoComplete="off" spellCheck={false} maxLength={30} placeholder="Opcional" />
             </Field>
-            <Button type="submit" className="mt-6" disabled={!couponInput.trim()}>Aplicar cupom</Button>
+            <Button type="submit" className="mt-7 min-h-12" disabled={!couponInput.trim()}>Aplicar cupom</Button>
           </form>
-        )}
-      </Section>
+        </Card>
+      )}
 
-      <section className="mt-6 rounded-2xl bg-surface p-5">
+      <Card className="mt-3">
+        <label className="block">
+          <span className="text-[17px] font-bold">Observação para a loja</span>
+          <Textarea rows={2} maxLength={500} value={notes} onChange={e => setNotes(e.target.value)} placeholder="Opcional" className="mt-2" />
+        </label>
+      </Card>
+
+      <Card className="mt-3">
         {quoteErr && <ErrorNote>{quoteErr}</ErrorNote>}
         {quote && (
-          <dl className="tabular grid grid-cols-[1fr_auto] gap-y-1.5">
+          <dl className="tabular grid grid-cols-[1fr_auto] gap-y-2">
             <dt className="text-ink-2">Itens</dt><dd>{money(quote.subtotal)}</dd>
-            {fulfillment === 'delivery' && (<><dt className="text-ink-2">Entrega</dt><dd>{zoneId ? money(quote.delivery_fee) : 'escolha o bairro'}</dd></>)}
-            {Number(quote.discount) > 0 && (<><dt className="text-ink-2">Desconto ({quote.coupon_code})</dt><dd className="text-ok">−{money(quote.discount)}</dd></>)}
-            <dt className="mt-2 text-lg font-bold">Total</dt><dd className="mt-2 text-lg font-bold">{money(quote.total)}</dd>
+            {fulfillment === 'delivery' && (<><dt className="text-ink-2">Entrega{zone ? ` (${zone.name})` : ''}</dt><dd>{zoneId ? money(quote.delivery_fee) : 'escolha o bairro'}</dd></>)}
+            {Number(quote.discount) > 0 && (<><dt className="text-ink-2">Desconto ({quote.coupon_code})</dt><dd className="font-bold text-ok">−{money(quote.discount)}</dd></>)}
+            <dt className="mt-1 border-t border-line pt-3 text-lg font-bold">Total</dt>
+            <dd className="mt-1 border-t border-line pt-3 text-lg font-bold">{money(quote.total)}</dd>
           </dl>
         )}
         {quote?.below_minimum && (
-          <p className="mt-3 text-sm text-danger">O pedido mínimo é {money(quote.min_order_value)} em itens. Falta {money((cents(quote.min_order_value) - cents(quote.subtotal)) / 100)}.</p>
+          <p className="mt-3 text-sm font-bold text-danger">O pedido mínimo é {money(quote.min_order_value)} em itens. Falta {money((cents(quote.min_order_value) - cents(quote.subtotal)) / 100)}.</p>
         )}
         {quote && <p className="mt-3 text-sm text-ink-2">Previsão: cerca de {quote.estimated_minutes} min depois que a loja aceitar.</p>}
-      </section>
+      </Card>
 
       {submitErr && <div className="mt-4"><ErrorNote>{submitErr}</ErrorNote></div>}
-      {tried && hasErrors && !submitErr && <p className="mt-4 text-sm text-danger">Confira os campos marcados acima.</p>}
+      {tried && hasErrors && !submitErr && <p className="mt-4 text-sm font-bold text-danger">Confira os campos marcados acima.</p>}
 
-      <div className="sticky bottom-0 mt-6 bg-page pt-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
-        <Button variant="primary" className="min-h-14 w-full text-base" busy={busy}
+      <div className="sticky bottom-0 -mx-4 mt-4 bg-page/95 px-4 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] backdrop-blur">
+        <Button variant="primary" className="min-h-15 w-full justify-between rounded-[20px] px-5 text-base shadow-float" busy={busy}
           disabled={!store.is_open_now || !quote || quote.below_minimum} onClick={submit}>
-          {store.is_open_now ? `Fazer pedido${quote ? ` de ${money(quote.total)}` : ''}` : 'Loja fechada agora'}
+          {store.is_open_now
+            ? <><span>Fazer pedido</span>{quote && <span className="tabular">{money(quote.total)}</span>}</>
+            : <span className="w-full text-center">Loja fechada agora</span>}
         </Button>
       </div>
     </Shell>
   )
 }
 
-function Shell({ children }: { children: ReactNode }) {
+function Summary({ icon, title, sub, onChange }: { icon: ReactNode; title: string; sub: string; onChange?: () => void }) {
   return (
-    <div className="min-h-dvh">
-      <header className="sticky top-0 z-20 border-b border-line bg-surface">
-        <div className="mx-auto flex max-w-2xl items-center gap-2 px-3 py-2">
-          <Link to="/" className="grid size-11 place-items-center rounded-full text-2xl text-brand hover:bg-surface-2" aria-label="Voltar ao cardápio">‹</Link>
-          <h1 className="text-xl font-bold">Finalizar pedido</h1>
-        </div>
-      </header>
-      <main className="mx-auto max-w-2xl px-5 pb-6">{children}</main>
+    <div className="mt-3 flex items-center gap-3">
+      <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand">{icon}</span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-bold">{title}</span>
+        <span className="block truncate text-[13px] text-ink-2">{sub}</span>
+      </span>
+      {onChange && <button type="button" onClick={onChange} className="min-h-11 px-1 text-sm font-bold text-brand">Trocar</button>}
     </div>
   )
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+const iconProps = { width: 20, height: 20, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const }
+const PinIcon = () => <svg {...iconProps}><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z" /><circle cx="12" cy="10" r="2.5" /></svg>
+const PersonIcon = () => <svg {...iconProps}><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>
+const TagIcon = () => <svg aria-hidden {...iconProps} className="shrink-0 text-ok"><path d="M20 12l-8 8-9-9V3h8z" /><circle cx="7.5" cy="7.5" r="1.5" /></svg>
+
+function Shell({ children }: { children: ReactNode }) {
   return (
-    <section className="mt-7">
-      <h2 className="mb-3 text-lg font-bold">{title}</h2>
-      {children}
-    </section>
+    <div className="min-h-dvh">
+      <header className="sticky top-0 z-20 bg-page/90 backdrop-blur">
+        <div className="mx-auto flex max-w-2xl items-center gap-1 px-2 py-2">
+          <Link to="/" className="grid size-11 place-items-center rounded-full text-ink hover:bg-surface" aria-label="Voltar ao cardápio">
+            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 6l-6 6 6 6" /></svg>
+          </Link>
+          <h1 className="text-[1.7rem] uppercase">Sacola</h1>
+        </div>
+      </header>
+      <main className="mx-auto max-w-2xl px-4 pb-4">{children}</main>
+    </div>
   )
 }

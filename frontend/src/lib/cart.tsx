@@ -15,6 +15,7 @@ export interface CartLine {
   notes: string
   quantity: number
   unitCents: number
+  imageUrl?: string | null  // só exibição na sacola (opcional: sacolas salvas antes não têm)
 }
 
 interface CartCtx {
@@ -49,7 +50,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       if (found) return prev.map(l => (l.key === key ? { ...l, quantity: Math.min(50, l.quantity + quantity) } : l))
       return [...prev, {
         key, itemId: item.id, name: item.name, optionIds, optionNames: opts.map(o => o.name),
-        notes: notes.trim(), quantity, unitCents,
+        notes: notes.trim(), quantity, unitCents, imageUrl: item.image_url,
       }]
     })
   }, [])
