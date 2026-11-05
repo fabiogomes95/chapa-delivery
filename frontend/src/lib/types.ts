@@ -35,8 +35,10 @@ export interface CartLineQuote {
   options: { group: string; name: string; price: Money }[]; notes: string | null; line_total: Money
 }
 export interface Quote {
-  lines: CartLineQuote[]; subtotal: Money; delivery_fee: Money; total: Money
+  lines: CartLineQuote[]; subtotal: Money; delivery_fee: Money; discount: Money; total: Money
   estimated_minutes: number; min_order_value: Money; below_minimum: boolean
+  /** Cupom aceito, já normalizado; ou o motivo da recusa (a cotação não falha por cupom). */
+  coupon_code: string | null; coupon_error: string | null
 }
 
 export interface OrderItem {
@@ -47,7 +49,7 @@ export interface OrderItem {
 export interface PublicOrder {
   code: number; tracking_token: string; status: OrderStatus; fulfillment: Fulfillment
   customer_name: string; zone_name: string | null; address_line: string | null
-  items: OrderItem[]; subtotal: Money; delivery_fee: Money; discount: Money; total: Money
+  items: OrderItem[]; subtotal: Money; delivery_fee: Money; discount: Money; coupon_code: string | null; total: Money
   payment_method: PaymentMethod; payment_status: PaymentStatus; change_for: Money | null
   estimated_minutes: number; created_at: string; cancel_reason: string | null
   timeline: { status: OrderStatus; at: string }[]
@@ -61,7 +63,7 @@ export interface AdminOrder {
   customer_orders_count: number | null; zone_name: string | null
   address_street: string | null; address_number: string | null
   address_complement: string | null; address_reference: string | null; notes: string | null
-  items: OrderItem[]; subtotal: Money; delivery_fee: Money; discount: Money; total: Money
+  items: OrderItem[]; subtotal: Money; delivery_fee: Money; discount: Money; coupon_code: string | null; total: Money
   payment_method: PaymentMethod; payment_status: PaymentStatus; change_for: Money | null
   estimated_minutes: number; cancel_reason: string | null; created_at: string
   received_at: string | null; accepted_at: string | null; ready_at: string | null
@@ -88,8 +90,19 @@ export interface StoreSettings {
 
 export interface Bucket { key: string; orders: number; total: Money }
 export interface Summary {
-  completed_orders: number; revenue: Money; delivery_fees: Money; average_ticket: Money
+  completed_orders: number; revenue: Money; delivery_fees: Money; discounts: Money; average_ticket: Money
   cancelled_orders: number; cancelled_value: Money; by_payment: Bucket[]; by_fulfillment: Bucket[]
   by_day: Bucket[]; top_items: { name: string; quantity: number; total: Money }[]
   avg_minutes_to_complete: number | null
+}
+
+export type CouponKind = 'percent' | 'fixed'
+export interface Coupon {
+  id: string; version: number; code: string; kind: CouponKind; value: Money; min_order_value: Money
+  max_uses: number | null; max_uses_per_customer: number | null
+  /** 'YYYY-MM-DD', dias da loja, inclusivos */
+  valid_from: string | null; valid_until: string | null
+  is_active: boolean; created_at: string
+  /** pedidos não cancelados que usaram o cupom */
+  uses: number
 }

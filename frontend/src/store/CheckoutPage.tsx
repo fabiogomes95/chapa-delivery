@@ -37,6 +37,10 @@ export default function CheckoutPage() {
   const [needsChange, setNeedsChange] = useState(false)
   const [changeFor, setChangeFor] = useState('')
   const [notes, setNotes] = useState('')
+  // couponInput = o que está no campo; coupon = o que o cliente mandou aplicar
+  // (só esse vai para a cotação, para não consultar a cada letra digitada)
+  const [couponInput, setCouponInput] = useState('')
+  const [coupon, setCoupon] = useState('')
 
   const [quote, setQuote] = useState<Quote | null>(null)
   const [quoteErr, setQuoteErr] = useState<string | null>(null)
@@ -61,11 +65,14 @@ export default function CheckoutPage() {
     const t = setTimeout(() => {
       api<Quote>('/api/public/cart/quote', {
         method: 'POST',
-        json: { fulfillment, zone_id: fulfillment === 'delivery' && zoneId ? zoneId : null, items: JSON.parse(itemsKey) },
+        json: {
+          fulfillment, zone_id: fulfillment === 'delivery' && zoneId ? zoneId : null,
+          items: JSON.parse(itemsKey), coupon_code: coupon || null,
+        },
       }).then(q => { setQuote(q); setQuoteErr(null) }).catch(e => { setQuote(null); setQuoteErr(e.message) })
     }, 250)
     return () => clearTimeout(t)
-  }, [itemsKey, fulfillment, zoneId, cart.lines.length])
+  }, [itemsKey, fulfillment, zoneId, coupon, cart.lines.length])
 
   if (loadErr) return <Shell><ErrorNote>{loadErr}</ErrorNote></Shell>
   if (!store) return <Spinner />
@@ -115,6 +122,8 @@ export default function CheckoutPage() {
           change_for: payment === 'cash' && needsChange ? changeFor.replace(',', '.') : null,
           notes: notes.trim() || null,
           items: toApiItems(cart.lines),
+          // Só o cupom que a cotação aceitou: o desconto que o cliente viu é o que vai valer
+          coupon_code: quote.coupon_code,
         },
       })
       saveCustomer({ name: name.trim(), phone: digits, email: email.trim(), zoneId, street, number, complement, reference })
@@ -234,12 +243,30 @@ export default function CheckoutPage() {
         <Textarea rows={2} maxLength={500} value={notes} onChange={e => setNotes(e.target.value)} placeholder="Opcional" />
       </Section>
 
+      <Section title="Cupom de desconto">
+        {quote?.coupon_code ? (
+          <div className="flex min-h-12 items-center gap-3 rounded-xl border-2 border-ok bg-ok-soft px-4">
+            <span className="flex-1"><b>{quote.coupon_code}</b> aplicado: −{money(quote.discount)}</span>
+            <Button variant="quiet" className="min-h-9" onClick={() => { setCoupon(''); setCouponInput('') }}>Remover cupom</Button>
+          </div>
+        ) : (
+          <form className="flex items-start gap-2" onSubmit={e => { e.preventDefault(); setCoupon(couponInput.trim()) }}>
+            <Field label="Código do cupom" className="flex-1" error={coupon && couponInput.trim() === coupon ? quote?.coupon_error : null}>
+              <Input value={couponInput} onChange={e => setCouponInput(e.target.value.toUpperCase())}
+                autoCapitalize="characters" autoComplete="off" spellCheck={false} maxLength={30} placeholder="Opcional" />
+            </Field>
+            <Button type="submit" className="mt-6" disabled={!couponInput.trim()}>Aplicar cupom</Button>
+          </form>
+        )}
+      </Section>
+
       <section className="mt-6 rounded-2xl bg-surface p-5">
         {quoteErr && <ErrorNote>{quoteErr}</ErrorNote>}
         {quote && (
           <dl className="tabular grid grid-cols-[1fr_auto] gap-y-1.5">
             <dt className="text-ink-2">Itens</dt><dd>{money(quote.subtotal)}</dd>
             {fulfillment === 'delivery' && (<><dt className="text-ink-2">Entrega</dt><dd>{zoneId ? money(quote.delivery_fee) : 'escolha o bairro'}</dd></>)}
+            {Number(quote.discount) > 0 && (<><dt className="text-ink-2">Desconto ({quote.coupon_code})</dt><dd className="text-ok">−{money(quote.discount)}</dd></>)}
             <dt className="mt-2 text-lg font-bold">Total</dt><dd className="mt-2 text-lg font-bold">{money(quote.total)}</dd>
           </dl>
         )}

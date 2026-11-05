@@ -116,6 +116,7 @@ export default function TrackPage() {
           <dl className="tabular mt-3 grid grid-cols-[1fr_auto] gap-y-1 border-t border-line pt-3">
             <dt className="text-ink-2">Itens</dt><dd>{money(order.subtotal)}</dd>
             {!pickup && (<><dt className="text-ink-2">Entrega ({order.zone_name})</dt><dd>{money(order.delivery_fee)}</dd></>)}
+            {Number(order.discount) > 0 && (<><dt className="text-ink-2">Desconto{order.coupon_code ? ` (${order.coupon_code})` : ''}</dt><dd className="text-ok">−{money(order.discount)}</dd></>)}
             <dt className="font-bold">Total</dt><dd className="font-bold">{money(order.total)}</dd>
           </dl>
           <p className="mt-3 text-sm text-ink-2">

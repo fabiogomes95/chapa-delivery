@@ -64,7 +64,7 @@ async def get_zones(request: Request, session: DBSession) -> list:
 @router.post("/cart/quote", response_model=CartQuoteOut)
 @limiter.limit("60/minute")
 async def quote_cart(request: Request, body: CartQuoteIn, session: DBSession) -> CartQuoteOut:
-    quote, _, _ = await OrderService(session).quote(body.items, body.fulfillment, body.zone_id)
+    quote, _, _ = await OrderService(session).quote(body.items, body.fulfillment, body.zone_id, body.coupon_code)
     return quote
 
 

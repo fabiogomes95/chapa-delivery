@@ -3,7 +3,7 @@ app/models/order.py
 
 Pedido de delivery/retirada.
 
-MÁQUINA DE ESTADOS (ver services/order_service.py → ALLOWED_TRANSITIONS):
+MÁQUINA DE ESTADOS (ver services/order_state.py):
 
     awaiting_payment ──(Pix confirmado)──► received
           │                                    │
@@ -108,8 +108,14 @@ class Order(Base, UUIDMixin, TimestampMixin, VersionMixin):
 
     subtotal: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
     delivery_fee: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False, default=Decimal("0"))
+    # Desconto do cupom — incide só sobre os itens, nunca sobre a taxa de entrega
     discount: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False, default=Decimal("0"))
     total: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+    # Cupom usado: o id conta os usos; o código é snapshot (o dono pode apagar o cupom depois)
+    coupon_id: Mapped[UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("coupons.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    coupon_code: Mapped[str | None] = mapped_column(String(30), nullable=True)
 
     payment_method: Mapped[PaymentMethod] = mapped_column(_enum(PaymentMethod, "payment_method_enum"), nullable=False)
     payment_status: Mapped[PaymentStatus] = mapped_column(

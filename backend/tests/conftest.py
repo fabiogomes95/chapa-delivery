@@ -34,7 +34,7 @@ from app.services.auth_service import AuthService  # noqa: E402
 limiter.enabled = False
 
 _TABLES = (
-    "pix_charges, order_status_history, order_items, orders, customers, "
+    "pix_charges, order_status_history, order_items, orders, coupons, customers, "
     "menu_items, menu_categories, delivery_zones, store_settings, users"
 )
 

@@ -46,6 +46,7 @@ from app.schemas.order import (
     PublicOrderOut,
     TimelineEntry,
 )
+from app.services.coupon_service import CouponService
 from app.services.order_state import ACTIVE, apply_transition
 from app.services.payment_service import PaymentService
 from app.services.store_service import StoreService, accepted_payment_methods, is_open_now
@@ -73,6 +74,7 @@ class OrderService:
         self.session = session
         self.store = StoreService(session)
         self.payments = payments or PaymentService(session)
+        self.coupons = CouponService(session)
 
     # ── Preço ─────────────────────────────────────────────────────────────────
 
@@ -131,7 +133,11 @@ class OrderService:
         return priced
 
     async def quote(
-        self, items: list[CartItemIn], fulfillment: FulfillmentType, zone_id: UUID | None
+        self,
+        items: list[CartItemIn],
+        fulfillment: FulfillmentType,
+        zone_id: UUID | None,
+        coupon_code: str | None = None,
     ) -> tuple[CartQuoteOut, list[_Priced], str | None]:
         store = await self.store.get()
         priced = await self._price_items(items)
@@ -145,6 +151,18 @@ class OrderService:
             if not zone.is_active:
                 raise BusinessRuleError(f"No momento não entregamos em {zone.name}.")
             fee, extra_minutes, zone_name = zone.fee, zone.extra_minutes, zone.name
+
+        # Cupom na cotação é só prévia: se não vale, a sacola mostra o motivo e
+        # segue sem desconto. Quem trava e valida de verdade é o create().
+        discount = Decimal("0")
+        applied_code: str | None = None
+        coupon_error: str | None = None
+        if coupon_code and coupon_code.strip():
+            try:
+                coupon, discount = await self.coupons.preview(coupon_code, subtotal)
+                applied_code = coupon.code
+            except BusinessRuleError as exc:
+                coupon_error = exc.message
 
         out = CartQuoteOut(
             lines=[
@@ -161,7 +179,10 @@ class OrderService:
             ],
             subtotal=subtotal,
             delivery_fee=fee,
-            total=(subtotal + fee).quantize(CENT),
+            discount=discount,
+            total=(subtotal - discount + fee).quantize(CENT),
+            coupon_code=applied_code,
+            coupon_error=coupon_error,
             estimated_minutes=store.prep_time_minutes + extra_minutes,
             min_order_value=store.min_order_value,
             below_minimum=subtotal < store.min_order_value,
@@ -200,7 +221,18 @@ class OrderService:
         quote, priced, zone_name = await self.quote(data.items, data.fulfillment, zone_id)
         if quote.below_minimum:
             raise BusinessRuleError(f"Pedido mínimo de R$ {store.min_order_value:.2f}".replace(".", ","))
-        if data.change_for is not None and data.change_for < quote.total:
+
+        # Cupom no pedido é estrito: inválido = erro. O cliente não pode achar
+        # que ganhou desconto e acabar pagando o preço cheio.
+        coupon = None
+        discount = Decimal("0")
+        if data.coupon_code and data.coupon_code.strip():
+            coupon, discount = await self.coupons.apply(data.coupon_code, quote.subtotal, data.customer_phone)
+        total = (quote.subtotal - discount + quote.delivery_fee).quantize(CENT)
+
+        if data.payment_method == PaymentMethod.PIX_ONLINE and total <= 0:
+            raise BusinessRuleError("Com esse cupom o pedido fica de graça. Escolha outra forma de pagamento.")
+        if data.change_for is not None and data.change_for < total:
             raise BusinessRuleError("O valor para troco precisa ser maior que o total do pedido.")
 
         customer = await self._upsert_customer(data)
@@ -223,8 +255,10 @@ class OrderService:
             notes=data.notes,
             subtotal=quote.subtotal,
             delivery_fee=quote.delivery_fee,
-            discount=Decimal("0"),
-            total=quote.total,
+            discount=discount,
+            coupon_id=coupon.id if coupon else None,
+            coupon_code=coupon.code if coupon else None,
+            total=total,
             payment_method=data.payment_method,
             payment_status=PaymentStatus.PENDING,
             change_for=data.change_for,
@@ -392,6 +426,7 @@ class OrderService:
             subtotal=order.subtotal,
             delivery_fee=order.delivery_fee,
             discount=order.discount,
+            coupon_code=order.coupon_code,
             total=order.total,
             payment_method=order.payment_method,
             payment_status=order.payment_status,

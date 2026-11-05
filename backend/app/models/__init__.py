@@ -1,3 +1,4 @@
+from app.models.coupon import Coupon, CouponKind
 from app.models.customer import Customer
 from app.models.menu import MenuCategory, MenuItem
 from app.models.order import (
@@ -14,6 +15,8 @@ from app.models.store import DeliveryZone, StoreSettings
 from app.models.user import User, UserRole
 
 __all__ = [
+    "Coupon",
+    "CouponKind",
     "Customer",
     "DeliveryZone",
     "FulfillmentType",

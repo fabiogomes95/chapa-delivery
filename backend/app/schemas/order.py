@@ -17,7 +17,7 @@ def _only_digits(v: str) -> str:
 class CartItemIn(BaseModel):
     """
     O cliente manda SÓ ids e quantidades — nunca preço. O backend recalcula
-    tudo a partir do cardápio do banco (ver OrderService.price_cart).
+    tudo a partir do cardápio do banco (ver OrderService._price_items).
     """
 
     menu_item_id: UUID
@@ -38,6 +38,8 @@ class CartQuoteIn(BaseModel):
     fulfillment: FulfillmentType
     zone_id: UUID | None = None
     items: list[CartItemIn] = Field(min_length=1, max_length=60)
+    # Cupom digitado pelo cliente; o desconto é sempre calculado no servidor
+    coupon_code: str | None = Field(default=None, max_length=40)
 
 
 class CheckoutIn(BaseModel):
@@ -50,6 +52,8 @@ class CheckoutIn(BaseModel):
     change_for: Decimal | None = Field(default=None, gt=0, max_digits=10, decimal_places=2)
     notes: str | None = Field(default=None, max_length=500)
     items: list[CartItemIn] = Field(min_length=1, max_length=60)
+    # Cupom digitado pelo cliente; o desconto é sempre calculado no servidor
+    coupon_code: str | None = Field(default=None, max_length=40)
 
     @field_validator("customer_phone")
     @classmethod
@@ -86,7 +90,11 @@ class CartQuoteOut(BaseModel):
     lines: list[CartLine]
     subtotal: Decimal
     delivery_fee: Decimal
+    discount: Decimal = Decimal("0")
     total: Decimal
+    # Cupom aceito (já normalizado) ou o motivo da recusa — a cotação não falha por cupom
+    coupon_code: str | None = None
+    coupon_error: str | None = None
     estimated_minutes: int
     min_order_value: Decimal
     below_minimum: bool
@@ -131,6 +139,7 @@ class PublicOrderOut(BaseModel):
     subtotal: Decimal
     delivery_fee: Decimal
     discount: Decimal
+    coupon_code: str | None
     total: Decimal
     payment_method: PaymentMethod
     payment_status: PaymentStatus
@@ -168,6 +177,7 @@ class OrderOut(BaseModel):
     subtotal: Decimal
     delivery_fee: Decimal
     discount: Decimal
+    coupon_code: str | None
     total: Decimal
     payment_method: PaymentMethod
     payment_status: PaymentStatus

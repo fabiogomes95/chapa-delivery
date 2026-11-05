@@ -4,6 +4,7 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import AdminLayout from './admin/AdminLayout'
 import { AuthProvider, RequireAuth } from './admin/auth'
 import BoardPage from './admin/BoardPage'
+import CouponsPage from './admin/CouponsPage'
 import HistoryPage from './admin/HistoryPage'
 import LoginPage from './admin/LoginPage'
 import MenuPage from './admin/MenuPage'
@@ -51,6 +52,7 @@ createRoot(document.getElementById('root')!).render(
                 <Route path="historico" element={<HistoryPage />} />
                 <Route path="cardapio" element={<MenuPage />} />
                 <Route path="entrega" element={<RequireAuth owner><ZonesPage /></RequireAuth>} />
+                <Route path="cupons" element={<RequireAuth owner><CouponsPage /></RequireAuth>} />
                 <Route path="loja" element={<RequireAuth owner><StoreSettingsPage /></RequireAuth>} />
                 <Route path="equipe" element={<RequireAuth owner><TeamPage /></RequireAuth>} />
                 <Route path="relatorios" element={<RequireAuth owner><ReportsPage /></RequireAuth>} />

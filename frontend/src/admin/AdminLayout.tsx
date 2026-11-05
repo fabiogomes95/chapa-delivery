@@ -10,6 +10,7 @@ const LINKS = [
   { to: '/painel/historico', label: 'Histórico', owner: false },
   { to: '/painel/cardapio', label: 'Cardápio', owner: false },
   { to: '/painel/entrega', label: 'Bairros', owner: true },
+  { to: '/painel/cupons', label: 'Cupons', owner: true },
   { to: '/painel/loja', label: 'Loja', owner: true },
   { to: '/painel/equipe', label: 'Equipe', owner: true },
   { to: '/painel/relatorios', label: 'Relatórios', owner: true },

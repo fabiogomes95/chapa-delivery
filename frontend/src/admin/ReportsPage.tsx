@@ -41,6 +41,7 @@ export default function ReportsPage() {
           <dl className="mt-4 grid gap-x-8 gap-y-2 sm:grid-cols-2">
             <Row k="Ticket médio" v={money(data.average_ticket)} />
             <Row k="Taxas de entrega recebidas" v={money(data.delivery_fees)} />
+            <Row k="Descontos em cupons" v={money(data.discounts)} />
             <Row k="Tempo médio até concluir" v={data.avg_minutes_to_complete != null ? `${data.avg_minutes_to_complete} min` : '—'} />
             <Row k="Cancelados" v={`${data.cancelled_orders} (${money(data.cancelled_value)})`} />
           </dl>

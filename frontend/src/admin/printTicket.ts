@@ -35,6 +35,7 @@ export function printTicket(o: AdminOrder, storeName: string) {
     <table>
       <tr><td>Itens</td><td class="r">${money(o.subtotal)}</td></tr>
       ${o.fulfillment === 'delivery' ? `<tr><td>Entrega</td><td class="r">${money(o.delivery_fee)}</td></tr>` : ''}
+      ${Number(o.discount) > 0 ? `<tr><td>Desconto${o.coupon_code ? ` (${esc(o.coupon_code)})` : ''}</td><td class="r">-${money(o.discount)}</td></tr>` : ''}
       <tr><td><b>TOTAL</b></td><td class="r"><b>${money(o.total)}</b></td></tr>
     </table>
     <p><b>${paymentLabel[o.payment_method]}</b> ${o.payment_status === 'paid' ? '(PAGO)' : '(COBRAR)'}

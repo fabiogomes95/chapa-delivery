@@ -25,6 +25,7 @@ from slowapi.errors import RateLimitExceeded
 from app.api import public
 from app.api.admin import auth as admin_auth
 from app.api.admin import catalog as admin_catalog
+from app.api.admin import coupons as admin_coupons
 from app.api.admin import orders as admin_orders
 from app.core import events
 from app.core.config import settings
@@ -103,6 +104,7 @@ api.include_router(public.router)
 admin = APIRouter(prefix="/admin")
 admin.include_router(admin_auth.router)
 admin.include_router(admin_catalog.router)
+admin.include_router(admin_coupons.router)
 admin.include_router(admin_orders.router)
 api.include_router(admin)
 app.include_router(api)

@@ -79,6 +79,7 @@ export default function OrderDetail({ order: o, storeName, fakePix, onClose, onC
           <dl className="tabular mt-4 grid grid-cols-[1fr_auto] gap-y-1 border-t border-line pt-3">
             <dt className="text-ink-2">Itens</dt><dd>{money(o.subtotal)}</dd>
             {o.fulfillment === 'delivery' && (<><dt className="text-ink-2">Entrega</dt><dd>{money(o.delivery_fee)}</dd></>)}
+            {Number(o.discount) > 0 && (<><dt className="text-ink-2">Desconto{o.coupon_code ? ` (${o.coupon_code})` : ''}</dt><dd className="text-ok">−{money(o.discount)}</dd></>)}
             <dt className="text-lg font-bold">Total</dt><dd className="text-lg font-bold">{money(o.total)}</dd>
           </dl>
         </div>

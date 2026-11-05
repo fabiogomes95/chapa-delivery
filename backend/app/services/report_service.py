@@ -33,6 +33,7 @@ class SummaryOut(BaseModel):
     completed_orders: int
     revenue: Decimal
     delivery_fees: Decimal
+    discounts: Decimal  # dado em cupons; revenue já vem com ele descontado
     average_ticket: Decimal
     cancelled_orders: int
     cancelled_value: Decimal
@@ -58,11 +59,12 @@ class ReportService:
                     func.count(),
                     func.coalesce(func.sum(Order.total), 0),
                     func.coalesce(func.sum(Order.delivery_fee), 0),
+                    func.coalesce(func.sum(Order.discount), 0),
                     func.avg(func.extract("epoch", Order.completed_at - Order.created_at)),
                 ).where(*done)
             )
         ).one()
-        n, revenue, fees, avg_secs = int(row[0]), Decimal(row[1]), Decimal(row[2]), row[3]
+        n, revenue, fees, discounts, avg_secs = int(row[0]), Decimal(row[1]), Decimal(row[2]), Decimal(row[3]), row[4]
 
         crow = (
             await self.session.execute(
@@ -98,6 +100,7 @@ class ReportService:
             completed_orders=n,
             revenue=revenue,
             delivery_fees=fees,
+            discounts=discounts,
             average_ticket=(revenue / n).quantize(Decimal("0.01")) if n else Decimal("0"),
             cancelled_orders=int(crow[0]),
             cancelled_value=Decimal(crow[1]),
