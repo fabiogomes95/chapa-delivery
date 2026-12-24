@@ -1,12 +1,12 @@
 // Comanda para impressora térmica de 80mm: abre uma janela só com o cupom
-// e chama a impressão. Funciona com qualquer impressora instalada no sistema.
+// e chama a impressão. Devolve false se o navegador bloquear a janela. Funciona com qualquer impressora instalada no sistema.
 
 import { money, paymentLabel, phone, time } from '../lib/format'
 import type { AdminOrder } from '../lib/types'
 
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
 
-export function printTicket(o: AdminOrder, storeName: string) {
+export function printTicket(o: AdminOrder, storeName: string): boolean {
   const items = o.items.map(i => `
     <tr><td class="q">${i.quantity}x</td><td>${esc(i.name)}
       ${i.options.length ? `<div class="s">${i.options.map(x => esc(x.name)).join(', ')}</div>` : ''}
@@ -45,7 +45,8 @@ export function printTicket(o: AdminOrder, storeName: string) {
   </body></html>`
 
   const w = window.open('', '_blank', 'width=380,height=640')
-  if (!w) { alert('O navegador bloqueou a janela de impressão. Permita pop-ups para este site.'); return }
+  if (!w) return false
   w.document.write(html)
   w.document.close()
+  return true
 }

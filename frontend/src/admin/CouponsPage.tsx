@@ -1,5 +1,6 @@
 // Cupons de desconto: criar, editar e desativar.
 import { useCallback, useEffect, useState } from 'react'
+import { useConfirm } from '../components/ConfirmDialog'
 import { Button, ErrorNote, Field, Input, Select, Sheet, Spinner, Toggle } from '../components/ui'
 import { api } from '../lib/api'
 import { money } from '../lib/format'
@@ -54,6 +55,7 @@ function rules(c: Coupon): string[] {
 }
 
 export default function CouponsPage() {
+  const confirm = useConfirm()
   const [coupons, setCoupons] = useState<Coupon[] | null>(null)
   const [draft, setDraft] = useState<Draft | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -69,7 +71,7 @@ export default function CouponsPage() {
     load()
   }
   const remove = async (c: Coupon) => {
-    if (!confirm(`Apagar o cupom ${c.code}? Pedidos antigos continuam mostrando o desconto.`)) return
+    if (!await confirm({ title: `Apagar o cupom ${c.code}?`, message: 'Pedidos antigos continuam mostrando o desconto.', action: 'Apagar cupom' })) return
     setError(null)
     try { await api(`/api/admin/coupons/${c.id}`, { method: 'DELETE' }) } catch (e) { setError((e as Error).message) }
     load()

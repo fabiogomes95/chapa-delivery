@@ -33,6 +33,9 @@ export default function OrderDetail({ order: o, storeName, fakePix, onClose, onC
     finally { setBusy(false) }
   }
 
+  const print = () => setError(printTicket(o, storeName) ? null
+    : 'O navegador bloqueou a janela de impressão. Permita pop-ups para este site.')
+
   const next = nextAction(o)
   const finished = o.status === 'completed' || o.status === 'cancelled'
   const wa = `https://wa.me/55${o.customer_phone}?text=${encodeURIComponent(`Olá, ${o.customer_name.split(' ')[0]}! Sobre seu pedido #${o.code}: `)}`
@@ -42,7 +45,7 @@ export default function OrderDetail({ order: o, storeName, fakePix, onClose, onC
       footer={
         <div className="flex flex-wrap gap-2">
           {next && <Button variant="primary" busy={busy} onClick={() => run('status', { status: next.to, version: o.version })}>{next.label}</Button>}
-          <Button onClick={() => printTicket(o, storeName)}>Imprimir comanda</Button>
+          <Button onClick={print}>Imprimir comanda</Button>
           {!finished && o.payment_method !== 'pix_online' && o.payment_status !== 'paid' && (
             <Button busy={busy} onClick={() => run('mark-paid', { version: o.version })}>Marcar como pago</Button>
           )}

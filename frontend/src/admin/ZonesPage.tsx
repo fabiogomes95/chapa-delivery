@@ -1,5 +1,6 @@
 // Bairros atendidos, com taxa e tempo extra de entrega.
 import { useCallback, useEffect, useState } from 'react'
+import { useConfirm } from '../components/ConfirmDialog'
 import { Button, ErrorNote, Input, Spinner, Toggle } from '../components/ui'
 import { api } from '../lib/api'
 import type { AdminZone } from '../lib/types'
@@ -8,6 +9,7 @@ type Draft = Omit<AdminZone, 'id'> & { id?: string }
 const blank = (n: number): Draft => ({ name: '', fee: '', extra_minutes: 0, is_active: true, sort_order: n })
 
 export default function ZonesPage() {
+  const confirm = useConfirm()
   const [zones, setZones] = useState<AdminZone[] | null>(null)
   const [draft, setDraft] = useState<Draft | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -25,8 +27,10 @@ export default function ZonesPage() {
     } catch (e) { setError((e as Error).message) }
   }
   const remove = async (z: AdminZone) => {
-    if (!confirm(`Parar de entregar em ${z.name}?`)) return
-    await api(`/api/admin/zones/${z.id}`, { method: 'DELETE' }); load()
+    if (!await confirm({ title: `Parar de entregar em ${z.name}?`, message: 'O bairro sai da lista do checkout.', action: 'Remover bairro' })) return
+    setError(null)
+    try { await api(`/api/admin/zones/${z.id}`, { method: 'DELETE' }) } catch (e) { setError((e as Error).message) }
+    load()
   }
 
   if (!zones) return <Spinner />

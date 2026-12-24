@@ -38,12 +38,9 @@ Texto sobre cor usa o par `-ink` (`accent-ink`, `brand-ink`, `metal-ink`).
 ## Componentes
 
 - `components/ui.tsx`: `Button` (`primary`, `brand`, `ghost`, `danger`, `quiet`), `Field`, `Input`, `Toggle`, `Segmented`, `Card`, `Sheet`, `Stepper`.
+- `components/ConfirmDialog.tsx`: `useConfirm()` pergunta antes de remover algo ou fechar a loja. O foco começa em Cancelar. Nunca `alert()`, `confirm()` ou `prompt()`.
 - Pedido novo pulsa 4 vezes e para. Com `prefers-reduced-motion`, nada se move.
 
 ## Texto
 
 Frases curtas, voz ativa e botões que dizem o que fazem.
-
-## A corrigir
-
-O painel ainda usa `alert()`, `confirm()` e `prompt()` nativos em quadro, cardápio, cupons, bairros, equipe, impressão e ao fechar a loja. Trocar por `Sheet` ao mexer em cada tela.

@@ -125,15 +125,19 @@ export function Spinner({ label = 'Carregando' }: { label?: string }) {
 export function Sheet({ open, onClose, title, children, footer, wide, bare }:
   { open: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode; wide?: boolean; bare?: boolean }) {
   const ref = useRef<HTMLDivElement>(null)
+  // onClose costuma ser uma função nova a cada render. Se o efeito de abrir dependesse dela,
+  // um pedido chegando puxaria o foco para cá e tiraria o cursor do campo em uso.
+  const close = useRef(onClose)
+  useEffect(() => { close.current = onClose }, [onClose])
   useEffect(() => {
     if (!open) return
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close.current()
     document.addEventListener('keydown', onKey)
     const prev = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     ref.current?.focus()
     return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = prev }
-  }, [open, onClose])
+  }, [open])
   if (!open) return null
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 backdrop-blur-[2px] sm:items-center sm:p-6" onClick={onClose}>

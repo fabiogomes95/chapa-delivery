@@ -17,6 +17,7 @@ import ZonesPage from './admin/ZonesPage'
 import '@fontsource/cinzel/700.css'
 import '@fontsource/archivo/400.css'
 import '@fontsource/archivo/700.css'
+import { ConfirmProvider } from './components/ConfirmDialog'
 import './index.css'
 import { CartProvider } from './lib/cart'
 import CheckoutPage from './store/CheckoutPage'
@@ -48,7 +49,7 @@ createRoot(document.getElementById('root')!).render(
           <AuthProvider>
             <Routes>
               <Route path="entrar" element={<LoginPage />} />
-              <Route element={<RequireAuth><AdminLayout /></RequireAuth>}>
+              <Route element={<RequireAuth><ConfirmProvider><AdminLayout /></ConfirmProvider></RequireAuth>}>
                 <Route index element={<BoardPage />} />
                 <Route path="historico" element={<HistoryPage />} />
                 <Route path="cardapio" element={<MenuPage />} />

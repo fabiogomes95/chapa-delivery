@@ -1,5 +1,5 @@
 // Equipe: quem entra no painel e com qual papel.
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Button, ErrorNote, Field, Input, Select, Sheet, Spinner, Toggle } from '../components/ui'
 import { api } from '../lib/api'
 import type { Role, User } from '../lib/types'
@@ -9,12 +9,13 @@ const roleLabel: Record<Role, string> = { owner: 'Dono', attendant: 'Atendente' 
 export default function TeamPage() {
   const [users, setUsers] = useState<User[] | null>(null)
   const [adding, setAdding] = useState(false)
+  const [resetting, setResetting] = useState<User | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   const load = useCallback(() => api<User[]>('/api/admin/users').then(setUsers).catch(e => setError(e.message)), [])
   useEffect(() => { load() }, [load])
 
-  const patch = async (u: User, body: Partial<User> & { password?: string }) => {
+  const patch = async (u: User, body: Partial<User>) => {
     setError(null)
     try { await api(`/api/admin/users/${u.id}`, { method: 'PATCH', json: body }); load() }
     catch (e) { setError((e as Error).message) }
@@ -43,15 +44,36 @@ export default function TeamPage() {
               <option value="owner">{roleLabel.owner}</option>
             </Select>
             <Toggle checked={u.is_active} onChange={v => patch(u, { is_active: v })} label="Ativo" />
-            <Button variant="quiet" className="min-h-9" onClick={() => {
-              const p = prompt(`Nova senha para ${u.name} (mínimo 8 caracteres):`)
-              if (p) patch(u, { password: p })
-            }}>Trocar senha</Button>
+            <Button variant="quiet" className="min-h-9" onClick={() => setResetting(u)}>Trocar senha</Button>
           </li>
         ))}
       </ul>
+      {resetting && <ResetPassword user={resetting} onClose={() => setResetting(null)} />}
       {adding && <AddUser onClose={() => setAdding(false)} onSaved={() => { setAdding(false); load() }} />}
     </div>
+  )
+}
+
+function ResetPassword({ user, onClose }: { user: User; onClose: () => void }) {
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const save = async (e: FormEvent) => {
+    e.preventDefault()
+    setBusy(true); setError(null)
+    try { await api(`/api/admin/users/${user.id}`, { method: 'PATCH', json: { password } }); onClose() }
+    catch (e) { setError((e as Error).message) } finally { setBusy(false) }
+  }
+  return (
+    <Sheet open onClose={onClose} title={`Nova senha para ${user.name}`}
+      footer={<Button type="submit" form="reset-password" variant="brand" busy={busy} disabled={password.length < 8}>Trocar senha</Button>}>
+      <form id="reset-password" onSubmit={save} className="grid gap-4">
+        <Field label="Nova senha" hint="Mínimo 8 caracteres.">
+          <Input type="text" autoComplete="off" value={password} onChange={e => setPassword(e.target.value)} />
+        </Field>
+        <ErrorNote>{error}</ErrorNote>
+      </form>
+    </Sheet>
   )
 }
 

@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { StoreLogo } from '../components/BrandMark'
+import { useConfirm } from '../components/ConfirmDialog'
 import { Toggle } from '../components/ui'
 import { api } from '../lib/api'
 import type { StoreSettings } from '../lib/types'
@@ -24,13 +25,14 @@ const LINKS = [
  */
 export default function AdminLayout() {
   const { user, logout } = useAuth()
+  const confirm = useConfirm()
   const [store, setStore] = useState<StoreSettings | null>(null)
   const [busy, setBusy] = useState(false)
 
   useEffect(() => { api<StoreSettings>('/api/admin/store').then(setStore).catch(() => {}) }, [])
 
   const toggle = async (v: boolean) => {
-    if (!v && !confirm('Fechar a loja? Clientes não vão conseguir fazer pedidos até você abrir de novo.')) return
+    if (!v && !await confirm({ title: 'Fechar a loja?', message: 'Clientes não vão conseguir fazer pedidos até você abrir de novo.', action: 'Fechar a loja' })) return
     setBusy(true)
     try { setStore(await api<StoreSettings>('/api/admin/store/open', { method: 'POST', json: { is_open: v } })) }
     finally { setBusy(false) }

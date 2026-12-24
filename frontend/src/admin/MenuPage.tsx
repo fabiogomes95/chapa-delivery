@@ -1,5 +1,6 @@
 // Cardápio no painel: categorias, itens e opções.
 import { useCallback, useEffect, useState } from 'react'
+import { useConfirm } from '../components/ConfirmDialog'
 import { Button, ErrorNote, Field, Input, Select, Sheet, Spinner, Textarea, Toggle } from '../components/ui'
 import { api } from '../lib/api'
 import { money } from '../lib/format'
@@ -92,6 +93,7 @@ export default function MenuPage() {
 }
 
 function CategoryEditor({ value, onClose, onSaved }: { value: Partial<Category>; onClose: () => void; onSaved: () => void }) {
+  const confirm = useConfirm()
   const [c, setC] = useState(value)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -105,9 +107,10 @@ function CategoryEditor({ value, onClose, onSaved }: { value: Partial<Category>;
     } catch (e) { setError((e as Error).message) } finally { setBusy(false) }
   }
   const remove = async () => {
-    if (!confirm(`Remover a categoria "${c.name}" e todos os itens dela?`)) return
-    await api(`/api/admin/menu/categories/${c.id}`, { method: 'DELETE' })
-    onSaved()
+    if (!await confirm({ title: `Remover a categoria "${c.name}"?`, message: 'Todos os itens dela também saem do cardápio.', action: 'Remover categoria' })) return
+    setBusy(true); setError(null)
+    try { await api(`/api/admin/menu/categories/${c.id}`, { method: 'DELETE' }); onSaved() }
+    catch (e) { setError((e as Error).message) } finally { setBusy(false) }
   }
 
   return (
@@ -131,6 +134,7 @@ function CategoryEditor({ value, onClose, onSaved }: { value: Partial<Category>;
 
 function ItemEditor({ value, cats, onClose, onSaved }:
   { value: Partial<AdminItem>; cats: Category[]; onClose: () => void; onSaved: () => void }) {
+  const confirm = useConfirm()
   const [it, setIt] = useState<Partial<AdminItem>>({ ...value, option_groups: structuredClone(value.option_groups ?? []) })
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -152,9 +156,10 @@ function ItemEditor({ value, cats, onClose, onSaved }:
     } catch (e) { setError((e as Error).message) } finally { setBusy(false) }
   }
   const remove = async () => {
-    if (!confirm(`Remover "${it.name}" do cardápio?`)) return
-    await api(`/api/admin/menu/items/${it.id}`, { method: 'DELETE' })
-    onSaved()
+    if (!await confirm({ title: `Remover "${it.name}" do cardápio?`, action: 'Remover item' })) return
+    setBusy(true); setError(null)
+    try { await api(`/api/admin/menu/items/${it.id}`, { method: 'DELETE' }); onSaved() }
+    catch (e) { setError((e as Error).message) } finally { setBusy(false) }
   }
 
   return (

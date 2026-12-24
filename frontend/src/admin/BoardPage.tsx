@@ -1,6 +1,6 @@
 // Quadro de pedidos em andamento, atualizado ao vivo e com aviso sonoro.
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Button, ErrorNote, Spinner } from '../components/ui'
+import { Button, CloseButton, ErrorNote, Spinner } from '../components/ui'
 import { api, getToken } from '../lib/api'
 import { minutesSince, money, staffStatusOne } from '../lib/format'
 import type { AdminOrder, OrderStatus, StoreSettings } from '../lib/types'
@@ -17,6 +17,8 @@ const COLUMNS: { title: string; statuses: OrderStatus[] }[] = [
 export default function BoardPage() {
   const [orders, setOrders] = useState<AdminOrder[] | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // Separado do erro de carga: a recarga que vem logo depois não pode apagar o aviso.
+  const [actionError, setActionError] = useState<string | null>(null)
   const [selected, setSelected] = useState<string | null>(null)
   const [fresh, setFresh] = useState<Set<string>>(new Set())
   const [sound, setSound] = useState(soundReady())
@@ -67,11 +69,12 @@ export default function BoardPage() {
     const next = nextAction(o)
     if (!next || busyIds.current.has(o.id)) return
     busyIds.current.add(o.id)
+    setActionError(null)
     try {
       replace(await api<AdminOrder>(`/api/admin/orders/${o.id}/status`, { method: 'POST', json: { status: next.to, version: o.version } }))
       setFresh(prev => { const n = new Set(prev); n.delete(o.id); return n })
     } catch (e) {
-      alert((e as Error).message)
+      setActionError((e as Error).message)
       load()
     } finally {
       busyIds.current.delete(o.id)
@@ -152,6 +155,13 @@ export default function BoardPage() {
             </ul>
           )}
         </section>
+      )}
+
+      {actionError && (
+        <div className="fixed inset-x-4 bottom-4 z-40 mx-auto flex max-w-lg items-center gap-2 rounded-2xl bg-surface p-2 ring-1 ring-danger/40">
+          <div className="min-w-0 flex-1"><ErrorNote>{actionError}</ErrorNote></div>
+          <CloseButton onClick={() => setActionError(null)} />
+        </div>
       )}
 
       {sel && (
