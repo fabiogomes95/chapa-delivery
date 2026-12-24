@@ -22,7 +22,7 @@ App de delivery de um único estabelecimento (hamburgueria BPM Burger, MG). Deri
 - Visual e texto da interface: siga o `DESIGN.md`. Cores só pelos tokens de `frontend/src/index.css`.
 - Comentários e docstrings em português explicando o PORQUÊ, como no BarrioERP.
 - Mudou modelo? Migration Alembic nova (nunca edite a 0001); teste upgrade e downgrade.
-- Testes em `backend/tests/`. Antes de concluir: `make test` e `make build`.
+- Testes em `backend/tests/`. Antes de concluir: `make test` e `make build`. O CI (`conferir.yml`) repete os dois a cada push na `main`.
 - `PAYMENT_PROVIDER=fake` em desenvolvimento.
 
 ## Stack
