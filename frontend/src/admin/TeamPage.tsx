@@ -1,3 +1,4 @@
+// Equipe: quem entra no painel e com qual papel.
 import { useCallback, useEffect, useState } from 'react'
 import { Button, ErrorNote, Field, Input, Select, Sheet, Spinner, Toggle } from '../components/ui'
 import { api } from '../lib/api'

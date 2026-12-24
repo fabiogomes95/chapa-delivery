@@ -1,7 +1,4 @@
-"""
-app/payments/none.py
-
-"Sem gateway": a loja ainda não tem conta num gateway de Pix (ou não quer Pix
+""""Sem gateway": a loja ainda não tem conta num gateway de Pix (ou não quer Pix
 na hora). O sistema sobe normalmente e vende com Pix na entrega, cartão e
 dinheiro; o Pix na hora some do checkout e não pode ser ligado no painel.
 

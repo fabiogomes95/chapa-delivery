@@ -1,3 +1,4 @@
+"""Login do painel e cadastro da equipe. Só o dono lista, cria e altera usuários."""
 from uuid import UUID
 
 from fastapi import APIRouter, Request

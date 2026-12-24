@@ -1,7 +1,4 @@
-"""
-app/database/session.py
-
-Configura a engine async do SQLAlchemy e o gerador de sessões.
+"""Configura a engine async do SQLAlchemy e o gerador de sessões.
 
 CONCEITO — Engine vs Session:
     Engine  = a conexão ao banco. É criada UMA vez e reutilizada.

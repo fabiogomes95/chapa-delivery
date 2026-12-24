@@ -1,3 +1,4 @@
+"""Cupons de desconto: cadastro no painel e leitura."""
 import re
 from datetime import date, datetime
 from decimal import Decimal

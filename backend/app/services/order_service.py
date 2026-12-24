@@ -1,7 +1,4 @@
-"""
-app/services/order_service.py
-
-Carrinho → cotação → pedido, e operação dos pedidos pelo painel.
+"""Carrinho → cotação → pedido, e operação dos pedidos pelo painel.
 
 PRINCÍPIO: o navegador do cliente NUNCA define preço. Ele manda ids e
 quantidades; aqui o preço de cada item e de cada opção é relido do banco,

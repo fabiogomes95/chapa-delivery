@@ -1,7 +1,4 @@
-"""
-app/services/auth_service.py
-
-Login do painel e gestão da equipe. Sem multi-tenant: um único estabelecimento,
+"""Login do painel e gestão da equipe. Sem multi-tenant: um único estabelecimento,
 então o JWT carrega só o usuário e o papel.
 """
 

@@ -1,3 +1,4 @@
+// Fechamento do pedido: entrega ou retirada, dados do cliente e pagamento.
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Button, Card, ErrorNote, Field, Input, Photo, Segmented, Select, Spinner, Stepper, Textarea } from '../components/ui'

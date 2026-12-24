@@ -1,7 +1,4 @@
-"""
-app/services/menu_service.py
-
-CRUD do cardápio + montagem do cardápio público.
+"""CRUD do cardápio + montagem do cardápio público.
 """
 
 from uuid import UUID

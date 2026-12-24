@@ -1,7 +1,4 @@
-"""
-app/services/coupon_service.py
-
-Cupons de desconto: CRUD do painel e validação no checkout.
+"""Cupons de desconto: CRUD do painel e validação no checkout.
 
 Duas formas de validar, de propósito:
     - Cotação da sacola (preview): sem trava, sem telefone. Cupom inválido

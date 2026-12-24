@@ -1,7 +1,4 @@
-"""
-app/payments/base.py
-
-Contrato que qualquer gateway de Pix precisa cumprir.
+"""Contrato que qualquer gateway de Pix precisa cumprir.
 
 POR QUE UMA INTERFACE (e não chamar o Mercado Pago direto no service)?
     1. Desenvolvimento/testes sem conta real: FakeGateway gera Pix de mentira.

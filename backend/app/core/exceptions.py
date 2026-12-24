@@ -1,7 +1,4 @@
-"""
-app/core/exceptions.py
-
-Exceções de domínio (agnósticas a HTTP). main.py converte cada uma no status certo.
+"""Exceções de domínio (agnósticas a HTTP). main.py converte cada uma no status certo.
 Mesmo desenho do BarrioERP.
 """
 

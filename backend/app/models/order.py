@@ -1,7 +1,4 @@
-"""
-app/models/order.py
-
-Pedido de delivery/retirada.
+"""Pedido de delivery/retirada.
 
 MÁQUINA DE ESTADOS (ver services/order_state.py):
 

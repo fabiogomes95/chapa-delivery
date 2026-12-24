@@ -1,7 +1,4 @@
-"""
-app/core/security.py
-
-Hash de senha (bcrypt) e JWT — copiado do BarrioERP, sem refresh token
+"""Hash de senha (bcrypt) e JWT — copiado do BarrioERP, sem refresh token
 (o painel usa um token de turno, ver ACCESS_TOKEN_EXPIRE_MINUTES).
 """
 

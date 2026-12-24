@@ -1,7 +1,4 @@
-"""
-app/services/store_service.py
-
-Configurações da loja, horário de funcionamento e zonas de entrega.
+"""Configurações da loja, horário de funcionamento e zonas de entrega.
 """
 
 from datetime import datetime, time, timedelta

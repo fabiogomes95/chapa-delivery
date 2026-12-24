@@ -1,3 +1,4 @@
+// Moldura do painel: menu e páginas. O menu esconde o que é só do dono.
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { StoreLogo } from '../components/BrandMark'

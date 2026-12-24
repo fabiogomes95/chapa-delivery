@@ -1,3 +1,4 @@
+// Cardápio no painel: categorias, itens e opções.
 import { useCallback, useEffect, useState } from 'react'
 import { Button, ErrorNote, Field, Input, Select, Sheet, Spinner, Textarea, Toggle } from '../components/ui'
 import { api } from '../lib/api'
@@ -5,6 +6,7 @@ import { money } from '../lib/format'
 import type { AdminItem, Category, OptionGroup } from '../lib/types'
 import { useAuth } from './auth'
 
+// Id provisório das opções criadas na tela; só precisa ser único dentro do item.
 const uid = () => Math.random().toString(36).slice(2, 10)
 
 export default function MenuPage() {

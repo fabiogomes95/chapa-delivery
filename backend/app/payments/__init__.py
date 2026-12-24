@@ -1,3 +1,4 @@
+"""Escolhe o gateway de pagamento conforme o PAYMENT_PROVIDER do .env."""
 from functools import lru_cache
 
 from app.core.config import settings

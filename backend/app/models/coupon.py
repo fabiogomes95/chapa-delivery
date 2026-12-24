@@ -1,7 +1,4 @@
-"""
-app/models/coupon.py
-
-Cupom de desconto digitado pelo cliente na sacola.
+"""Cupom de desconto digitado pelo cliente na sacola.
 
 POR QUE NÃO HÁ CONTADOR DE USOS NA TABELA?
     Os usos são contados direto em `orders` (pedidos com o cupom que não

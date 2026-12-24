@@ -1,3 +1,4 @@
+// Quadro de pedidos em andamento, atualizado ao vivo e com aviso sonoro.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Button, ErrorNote, Spinner } from '../components/ui'
 import { api, getToken } from '../lib/api'

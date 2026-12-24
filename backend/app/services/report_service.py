@@ -1,7 +1,4 @@
-"""
-app/services/report_service.py
-
-Resumo de vendas por período. Conta só pedidos concluídos como faturamento;
+"""Resumo de vendas por período. Conta só pedidos concluídos como faturamento;
 cancelados aparecem à parte (quantidade e valor perdido).
 """
 

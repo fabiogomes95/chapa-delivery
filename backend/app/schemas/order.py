@@ -1,3 +1,4 @@
+"""Pedidos: o que o cliente envia e o que a loja e o painel recebem."""
 import re
 from datetime import datetime
 from decimal import Decimal

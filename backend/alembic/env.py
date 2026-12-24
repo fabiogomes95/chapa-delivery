@@ -1,3 +1,4 @@
+"""Ambiente do Alembic: usa o banco do .env e os models do app."""
 import asyncio
 from logging.config import fileConfig
 

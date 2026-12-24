@@ -1,7 +1,4 @@
-"""
-app/main.py
-
-Ponto de entrada da API.
+"""Ponto de entrada da API.
 
     /api/public/*  → loja do cliente (sem login, com rate limit)
     /api/admin/*   → painel do restaurante (JWT)

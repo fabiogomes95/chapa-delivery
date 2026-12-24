@@ -1,7 +1,4 @@
-"""
-app/payments/fake.py
-
-Gateway de mentira para desenvolvimento. O painel mostra um botão
+"""Gateway de mentira para desenvolvimento. O painel mostra um botão
 "Simular pagamento" quando PAYMENT_PROVIDER=fake (ver api/admin/orders.py).
 
 O estado "pago" fica num set em memória do processo — suficiente pra dev

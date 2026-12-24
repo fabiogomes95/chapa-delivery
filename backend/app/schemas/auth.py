@@ -1,3 +1,4 @@
+"""Dados de login e de equipe."""
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field

@@ -1,7 +1,4 @@
-"""
-app/payments/brcode.py
-
-Gerador de BR Code (Pix "copia e cola") estático, padrão EMV do Banco Central.
+"""Gerador de BR Code (Pix "copia e cola") estático, padrão EMV do Banco Central.
 
 Usado só pelo FakeGateway: gera um código com formato válido (o app do banco
 reconhece como Pix e mostra o valor), mas apontando para uma chave de teste,

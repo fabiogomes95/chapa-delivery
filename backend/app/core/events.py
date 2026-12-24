@@ -1,7 +1,4 @@
-"""
-app/core/events.py
-
-Barramento de eventos em tempo real via PostgreSQL LISTEN/NOTIFY — mesma
+"""Barramento de eventos em tempo real via PostgreSQL LISTEN/NOTIFY — mesma
 solução do BarrioERP: funciona com vários processos uvicorn porque o
 Postgres é o ponto compartilhado, e a notificação só sai depois do COMMIT
 (nunca avisa o painel de um pedido que sofreu rollback).

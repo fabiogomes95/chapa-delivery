@@ -1,3 +1,4 @@
+// Peças básicas da interface, usadas na loja e no painel.
 import { useEffect, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
 
 type Variant = 'primary' | 'brand' | 'ghost' | 'danger' | 'quiet'

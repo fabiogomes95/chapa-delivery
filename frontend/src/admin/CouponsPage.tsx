@@ -1,3 +1,4 @@
+// Cupons de desconto: criar, editar e desativar.
 import { useCallback, useEffect, useState } from 'react'
 import { Button, ErrorNote, Field, Input, Select, Sheet, Spinner, Toggle } from '../components/ui'
 import { api } from '../lib/api'

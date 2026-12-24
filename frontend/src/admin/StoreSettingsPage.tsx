@@ -1,3 +1,4 @@
+// Configurações da loja.
 import { useEffect, useState, type ReactNode } from 'react'
 import { Button, ErrorNote, Field, Input, Spinner, Textarea, Toggle } from '../components/ui'
 import { api } from '../lib/api'

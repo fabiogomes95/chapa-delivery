@@ -1,3 +1,4 @@
+// Bairros atendidos, com taxa e tempo extra de entrega.
 import { useCallback, useEffect, useState } from 'react'
 import { Button, ErrorNote, Input, Spinner, Toggle } from '../components/ui'
 import { api } from '../lib/api'

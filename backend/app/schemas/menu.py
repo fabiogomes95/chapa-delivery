@@ -1,3 +1,4 @@
+"""Cardápio: categorias, itens e grupos de opções."""
 from datetime import datetime
 from decimal import Decimal
 from uuid import UUID

@@ -1,3 +1,4 @@
+// Cardápio da loja, a página que o cliente abre.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { StoreLogo } from '../components/BrandMark'

@@ -1,7 +1,4 @@
-"""
-app/models/payment.py
-
-Cobrança Pix online gerada no gateway.
+"""Cobrança Pix online gerada no gateway.
 
 Um pedido pode ter mais de uma cobrança ao longo da vida (ex.: a primeira
 expirou e o cliente pediu um QR novo), por isso é 1:N e não colunas no pedido.

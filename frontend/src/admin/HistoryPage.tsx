@@ -1,3 +1,4 @@
+// Histórico de pedidos, com busca e período.
 import { useEffect, useState } from 'react'
 import { Button, ErrorNote, Field, Input, Spinner } from '../components/ui'
 import { api } from '../lib/api'

@@ -1,7 +1,4 @@
-"""
-app/models/store.py
-
-Configuração da loja (linha única) e zonas de entrega por bairro.
+"""Configuração da loja (linha única) e zonas de entrega por bairro.
 
 POR QUE UMA TABELA DE UMA LINHA SÓ (e não .env)?
     Coisas que o dono muda no dia a dia — abrir/fechar a loja, pedido mínimo,

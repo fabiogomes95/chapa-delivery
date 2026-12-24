@@ -1,3 +1,4 @@
+"""Pedidos de ponta a ponta. O principal: o preço sai sempre do servidor."""
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import update

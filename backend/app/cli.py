@@ -1,7 +1,4 @@
-"""
-app/cli.py
-
-Utilitários de linha de comando.
+"""Utilitários de linha de comando.
 
     python -m app.cli create-owner "Nome" email@loja.com senha123
     python -m app.cli seed-demo        # cardápio da BPM Burger, bairros e horário de exemplo

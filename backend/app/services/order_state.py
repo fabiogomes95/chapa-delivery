@@ -1,7 +1,4 @@
-"""
-app/services/order_state.py
-
-Máquina de estados do pedido — separada do OrderService para que o
+"""Máquina de estados do pedido — separada do OrderService para que o
 PaymentService (confirmação de Pix) use exatamente as mesmas regras sem
 import circular.
 """

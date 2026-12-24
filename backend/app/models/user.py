@@ -1,3 +1,4 @@
+"""Quem entra no painel, e o que cada papel pode fazer."""
 import enum
 
 from sqlalchemy import Enum, String

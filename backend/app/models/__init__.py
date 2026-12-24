@@ -1,3 +1,4 @@
+"""Reúne os models, para o SQLAlchemy e o Alembic conhecerem todas as tabelas."""
 from app.models.coupon import Coupon, CouponKind
 from app.models.customer import Customer
 from app.models.menu import MenuCategory, MenuItem

@@ -1,7 +1,4 @@
-"""
-app/core/config.py
-
-Configurações via variáveis de ambiente (.env), no mesmo padrão do BarrioERP.
+"""Configurações via variáveis de ambiente (.env), no mesmo padrão do BarrioERP.
 """
 
 from functools import lru_cache

@@ -1,3 +1,4 @@
+// Sessão do painel: quem está logado, entrar e sair.
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 import { Spinner } from '../components/ui'

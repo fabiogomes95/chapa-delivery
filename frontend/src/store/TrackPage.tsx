@@ -1,3 +1,4 @@
+// Acompanhamento do pedido pelo cliente.
 import QRCode from 'qrcode'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'

@@ -1,3 +1,4 @@
+// Login do painel. Depois de entrar, volta para a página que a pessoa tentou abrir.
 import { useState, type FormEvent } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { BrandMark } from '../components/BrandMark'

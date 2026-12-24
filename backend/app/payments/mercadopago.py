@@ -1,7 +1,4 @@
-"""
-app/payments/mercadopago.py
-
-Pix via API de Pagamentos do Mercado Pago.
+"""Pix via API de Pagamentos do Mercado Pago.
 
 Fluxo:
     1. create_pix  → POST /v1/payments (payment_method_id="pix")

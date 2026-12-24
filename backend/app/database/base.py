@@ -1,7 +1,4 @@
-"""
-app/database/base.py
-
-Define a Base declarativa do SQLAlchemy e os Mixins reutilizáveis.
+"""Define a Base declarativa do SQLAlchemy e os Mixins reutilizáveis.
 
 CONCEITO — O que é DeclarativeBase?
     Todo model precisa de uma "Base" — uma classe mãe que registra

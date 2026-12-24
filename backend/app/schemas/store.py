@@ -1,3 +1,4 @@
+"""Configurações da loja: horários, formas de pagamento e tipos de atendimento."""
 import re
 from decimal import Decimal
 from uuid import UUID

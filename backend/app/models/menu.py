@@ -1,7 +1,4 @@
-"""
-app/models/menu.py
-
-Cardápio. Diferença em relação ao BarrioERP: os "complementos" viraram grupos
+"""Cardápio. Diferença em relação ao BarrioERP: os "complementos" viraram grupos
 de opções com preço e regra de mínimo/máximo, porque no delivery o cliente
 escolhe sozinho (não tem garçom pra perguntar "qual molho?").
 

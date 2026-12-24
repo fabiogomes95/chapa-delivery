@@ -1,3 +1,4 @@
+// Textos de dinheiro, hora, telefone e situação do pedido.
 import type { OrderStatus, PaymentMethod } from './types'
 
 const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })

@@ -1,7 +1,4 @@
-"""
-app/services/payment_service.py
-
-Pix online: criar cobrança, sincronizar status com o gateway e expirar.
+"""Pix online: criar cobrança, sincronizar status com o gateway e expirar.
 
 Três caminhos levam à confirmação, todos passam por sync_charge():
     1. Webhook do gateway                      (instantâneo, produção)

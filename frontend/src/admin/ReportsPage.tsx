@@ -1,3 +1,4 @@
+// Relatório de vendas do período.
 import { useEffect, useState } from 'react'
 import { ErrorNote, Field, Input, Spinner } from '../components/ui'
 import { api } from '../lib/api'

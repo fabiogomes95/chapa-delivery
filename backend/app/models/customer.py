@@ -1,7 +1,4 @@
-"""
-app/models/customer.py
-
-Cliente identificado pelo telefone — sem cadastro/senha.
+"""Cliente identificado pelo telefone — sem cadastro/senha.
 
 O cliente não cria conta: na finalização ele informa nome e telefone, e o
 backend faz upsert por telefone. Serve pra duas coisas: o painel mostrar

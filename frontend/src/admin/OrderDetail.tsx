@@ -1,3 +1,4 @@
+// Detalhe de um pedido no painel, com o botão do próximo passo.
 import { useState } from 'react'
 import { Button, ErrorNote, Sheet, Textarea } from '../components/ui'
 import { api } from '../lib/api'

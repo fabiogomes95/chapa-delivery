@@ -1,7 +1,4 @@
-"""
-app/api/public.py
-
-Rotas PÚBLICAS — o que o cliente final usa, sem login.
+"""Rotas PÚBLICAS — o que o cliente final usa, sem login.
 
 Superfície mínima de propósito: ler loja/cardápio/bairros, cotar carrinho,
 criar pedido, acompanhar pedido pelo token, e o webhook do gateway.

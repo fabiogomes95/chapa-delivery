@@ -1,7 +1,4 @@
-"""
-app/api/deps.py
-
-Injeção de dependências — mesmo desenho do BarrioERP (DBSession, CurrentUser,
+"""Injeção de dependências — mesmo desenho do BarrioERP (DBSession, CurrentUser,
 variante por ?token= para o SSE), mais OwnerUser para rotas só do dono.
 """
 

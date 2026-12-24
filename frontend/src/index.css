@@ -1,16 +1,14 @@
+/* Paleta "BPM" — a identidade da BPM Burger: fundo preto, logo prateado, detalhes dourados.
+     metal  — prata: nome da loja, títulos, aba de categoria ativa, botão "+"
+     brand  — dourado: preço, seleção, link. Texto escuro por cima (brand-ink)
+     accent — dourado cheio: SÓ a ação principal (sacola, fazer pedido, aceitar)
+     danger — carmim claro: erro, cancelado, pedido atrasado
+
+   Tema único escuro, de propósito: a marca é preta, e loja e painel ficam iguais
+   ao Instagram da hamburgueria. As classes (bg-surface, text-ink…) não mudam;
+   para trocar de cliente basta trocar estes valores. */
 @import "tailwindcss";
 
-/*
- * Paleta "BPM" — a identidade da BPM Burger: fundo preto, logo prateado, detalhes dourados.
- *   metal  — prata: nome da loja, títulos, aba de categoria ativa, botão "+"
- *   brand  — dourado: preço, seleção, link. Texto escuro por cima (brand-ink)
- *   accent — dourado cheio: SÓ a ação principal (sacola, fazer pedido, aceitar)
- *   danger — carmim claro: erro, cancelado, pedido atrasado
- *
- * Tema único escuro, de propósito: a marca é preta, e loja e painel ficam iguais
- * ao Instagram da hamburgueria. As classes (bg-surface, text-ink…) não mudam;
- * para trocar de cliente basta trocar estes valores.
- */
 @theme {
   --font-display: "Cinzel", "Trajan Pro", Georgia, serif;
   --font-sans: "Archivo", ui-sans-serif, system-ui, sans-serif;
