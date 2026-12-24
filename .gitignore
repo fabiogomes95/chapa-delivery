@@ -26,5 +26,4 @@ dist/
 
 
 # Configuração do Claude Code fica só nesta máquina
-CLAUDE.md
 .claude/
