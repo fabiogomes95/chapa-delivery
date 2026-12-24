@@ -70,7 +70,13 @@ class PaymentService:
             )
             .with_for_update(of=PixCharge)
         )
-        return (await self.session.execute(stmt)).scalar_one_or_none()
+        charge = (await self.session.execute(stmt)).scalar_one_or_none()
+        if charge is not None:
+            # Quem esperou a trava precisa ver o que o outro gravou; sem isto a sessão
+            # reaproveita os dados antigos e tenta confirmar o mesmo Pix duas vezes.
+            await self.session.refresh(charge, ["status", "raw_last_status"])
+            await self.session.refresh(charge.order, ["status", "payment_status", "cancel_reason", "version"])
+        return charge
 
     async def sync_charge(self, provider_payment_id: str) -> PixCharge | None:
         """Pergunta ao gateway o status real e aplica no pedido. Idempotente."""
@@ -152,7 +158,7 @@ class PaymentService:
             if not order.pix_charges or any(c.expires_at > now for c in order.pix_charges):
                 continue
             # última chance: pode ter sido pago no último segundo e o webhook não chegou
-            for c in order.pix_charges:
+            for c in list(order.pix_charges):
                 if c.status == PixChargeStatus.PENDING:
                     try:
                         await self.sync_charge(c.provider_payment_id)

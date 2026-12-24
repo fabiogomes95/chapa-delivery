@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useConfirm } from '../components/ConfirmDialog'
 import { Button, ErrorNote, Field, Input, Select, Sheet, Spinner, Textarea, Toggle } from '../components/ui'
 import { api } from '../lib/api'
-import { money } from '../lib/format'
+import { decimal, money } from '../lib/format'
 import type { AdminItem, Category, OptionGroup } from '../lib/types'
 import { useAuth } from './auth'
 
@@ -22,16 +22,19 @@ export default function MenuPage() {
   const load = useCallback(async () => {
     try {
       const [c, i] = await Promise.all([api<Category[]>('/api/admin/menu/categories'), api<AdminItem[]>('/api/admin/menu/items')])
-      setCats(c); setItems(i)
+      setCats(c); setItems(i); setError(null)
     } catch (e) { setError((e as Error).message) }
   }, [])
   useEffect(() => { load() }, [load])
 
   const toggleAvailable = async (it: AdminItem) => {
-    const updated = await api<AdminItem>(`/api/admin/menu/items/${it.id}/availability`, {
-      method: 'PATCH', json: { is_available: !it.is_available },
-    })
-    setItems(prev => prev.map(x => (x.id === it.id ? updated : x)))
+    setError(null)
+    try {
+      const updated = await api<AdminItem>(`/api/admin/menu/items/${it.id}/availability`, {
+        method: 'PATCH', json: { is_available: !it.is_available },
+      })
+      setItems(prev => prev.map(x => (x.id === it.id ? updated : x)))
+    } catch (e) { setError((e as Error).message) }
   }
 
   if (!cats) return error ? <div className="p-5"><ErrorNote>{error}</ErrorNote></div> : <Spinner />
@@ -54,6 +57,7 @@ export default function MenuPage() {
         )}
       </div>
 
+      {error && <div className="mb-4"><ErrorNote>{error}</ErrorNote></div>}
       {cats.length === 0 && <p className="rounded-2xl bg-surface p-6 text-ink-2">Comece criando uma categoria (ex.: Lanches, Bebidas).</p>}
 
       {cats.map(c => {
@@ -147,9 +151,9 @@ function ItemEditor({ value, cats, onClose, onSaved }:
     try {
       const body = {
         category_id: it.category_id, name: it.name, description: it.description || null,
-        price: String(it.price ?? '').replace(',', '.'), image_url: it.image_url || null,
+        price: decimal(it.price), image_url: it.image_url || null,
         sort_order: Number(it.sort_order ?? 0), is_active: it.is_active ?? true, is_available: it.is_available ?? true,
-        option_groups: groups.map(g => ({ ...g, options: g.options.map(o => ({ ...o, price: String(o.price || '0').replace(',', '.') })) })),
+        option_groups: groups.map(g => ({ ...g, options: g.options.map(o => ({ ...o, price: decimal(o.price) || '0' })) })),
       }
       await api(it.id ? `/api/admin/menu/items/${it.id}` : '/api/admin/menu/items', { method: it.id ? 'PUT' : 'POST', json: body })
       onSaved()

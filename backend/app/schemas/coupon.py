@@ -21,8 +21,8 @@ class CouponIn(BaseModel):
     kind: CouponKind
     value: Decimal = Field(gt=0, max_digits=10, decimal_places=2)
     min_order_value: Decimal = Field(default=Decimal("0"), ge=0, max_digits=10, decimal_places=2)
-    max_uses: int | None = Field(default=None, ge=1)
-    max_uses_per_customer: int | None = Field(default=None, ge=1)
+    max_uses: int | None = Field(default=None, ge=1, le=1_000_000)
+    max_uses_per_customer: int | None = Field(default=None, ge=1, le=1_000_000)
     valid_from: date | None = None
     valid_until: date | None = None
     is_active: bool = True

@@ -7,7 +7,7 @@ Tudo com rate limit (ficam abertas pra internet).
 
 import logging
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, HTTPException, Request
 
 from app.api.deps import DBSession
 from app.core.rate_limit import limiter
@@ -86,8 +86,9 @@ async def track_order(request: Request, token: str, session: DBSession) -> Publi
 @limiter.limit("300/minute")
 async def mercadopago_webhook(request: Request, session: DBSession) -> dict:
     """
-    Sempre responde 200 rápido (senão o MP reenvia em loop). A confirmação
-    real vem de PaymentService.sync_charge, que consulta a API do MP.
+    Aviso que não é nosso ou já foi tratado responde 200. Se a consulta ao MP falhar,
+    responde 503 para ele reenviar mais tarde: engolir o erro perderia o pagamento de
+    quem já fechou a tela de acompanhamento.
     """
     try:
         body = await request.json()
@@ -104,4 +105,5 @@ async def mercadopago_webhook(request: Request, session: DBSession) -> dict:
             await PaymentService(session, gateway).sync_charge(payment_id)
         except Exception:
             logger.exception("Erro ao processar webhook do pagamento %s", payment_id)
+            raise HTTPException(status_code=503, detail="Tente de novo mais tarde.") from None
     return {"ok": True}

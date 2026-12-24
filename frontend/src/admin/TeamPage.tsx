@@ -21,7 +21,7 @@ export default function TeamPage() {
     catch (e) { setError((e as Error).message) }
   }
 
-  if (!users) return <Spinner />
+  if (!users) return error ? <div className="p-5"><ErrorNote>{error}</ErrorNote></div> : <Spinner />
   return (
     <div className="mx-auto max-w-3xl px-5 py-6 lg:px-8">
       <div className="flex items-center justify-between gap-3">

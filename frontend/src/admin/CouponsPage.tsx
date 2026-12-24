@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useConfirm } from '../components/ConfirmDialog'
 import { Button, ErrorNote, Field, Input, Select, Sheet, Spinner, Toggle } from '../components/ui'
 import { api } from '../lib/api'
-import { money } from '../lib/format'
+import { decimal, money } from '../lib/format'
 import type { Coupon, CouponKind } from '../lib/types'
 
 // Campos como texto enquanto o dono digita; viram número/null só ao salvar.
@@ -29,8 +29,8 @@ const toDraft = (c: Coupon): Draft => ({
 const toBody = (d: Draft) => ({
   code: d.code,
   kind: d.kind,
-  value: d.value.replace(',', '.'),
-  min_order_value: d.min_order_value ? d.min_order_value.replace(',', '.') : '0',
+  value: decimal(d.value),
+  min_order_value: decimal(d.min_order_value) || '0',
   max_uses: d.max_uses ? Number(d.max_uses) : null,
   max_uses_per_customer: d.max_uses_per_customer ? Number(d.max_uses_per_customer) : null,
   valid_from: d.valid_from || null,
@@ -124,7 +124,7 @@ function CouponSheet({ initial, onClose, onSaved }: { initial: Draft; onClose: (
   const [error, setError] = useState<string | null>(null)
   const set = (patch: Partial<Draft>) => setD(prev => ({ ...prev, ...patch }))
   const onlyDigits = (v: string) => v.replace(/\D/g, '')
-  const decimal = (v: string) => v.replace(/[^\d,.]/g, '')
+  const moneyChars = (v: string) => v.replace(/[^\d,.]/g, '')
 
   const save = async () => {
     setBusy(true); setError(null)
@@ -156,11 +156,11 @@ function CouponSheet({ initial, onClose, onSaved }: { initial: Draft; onClose: (
           </Select>
         </Field>
         <Field label={d.kind === 'percent' ? 'Percentual' : 'Valor (R$)'}>
-          <Input inputMode="decimal" value={d.value} onChange={e => set({ value: decimal(e.target.value) })}
+          <Input inputMode="decimal" value={d.value} onChange={e => set({ value: moneyChars(e.target.value) })}
             placeholder={d.kind === 'percent' ? 'Ex.: 10' : 'Ex.: 5,00'} />
         </Field>
         <Field label="Pedido mínimo em itens (R$)" hint="Vazio = qualquer valor" className="col-span-2">
-          <Input inputMode="decimal" value={d.min_order_value} onChange={e => set({ min_order_value: decimal(e.target.value) })} />
+          <Input inputMode="decimal" value={d.min_order_value} onChange={e => set({ min_order_value: moneyChars(e.target.value) })} />
         </Field>
         <Field label="Vale de" hint="Vazio = desde já">
           <Input type="date" value={d.valid_from} onChange={e => set({ valid_from: e.target.value })} />

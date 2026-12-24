@@ -18,6 +18,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
+from sqlalchemy.exc import IntegrityError
 
 from app.api import public
 from app.api.admin import auth as admin_auth
@@ -38,6 +39,7 @@ from app.core.exceptions import (
 )
 from app.core.rate_limit import limiter
 from app.database.session import AsyncSessionLocal
+from app.payments import get_gateway
 from app.services.auth_service import AuthService
 from app.services.payment_service import PaymentService
 from app.services.store_service import StoreService
@@ -64,6 +66,9 @@ async def _expire_pix_loop() -> None:
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     if settings.is_production and settings.PAYMENT_PROVIDER == "fake":
         raise RuntimeError("PAYMENT_PROVIDER=fake não pode rodar em produção")
+    if settings.is_production and settings.SECRET_KEY.startswith("troque-por"):
+        raise RuntimeError("Troque a SECRET_KEY de exemplo do .env antes de rodar em produção")
+    get_gateway()  # configuração incompleta do gateway aparece agora, e não no primeiro pedido
 
     async with AsyncSessionLocal() as session:
         await StoreService(session).get()  # garante a linha de configuração
@@ -122,6 +127,16 @@ _STATUS = {
 async def domain_error(request: Request, exc: DeliveryError) -> JSONResponse:
     code = next((s for cls, s in _STATUS.items() if isinstance(exc, cls)), 400)
     return JSONResponse(status_code=code, content={"error": exc.code, "message": exc.message})
+
+
+@app.exception_handler(IntegrityError)
+async def integrity_error(request: Request, exc: IntegrityError) -> JSONResponse:
+    """Duas pessoas gravaram a mesma coisa ao mesmo tempo (ex.: cupom com o mesmo código)."""
+    logger.warning("Gravação recusada pelo banco: %s", exc.orig)
+    return JSONResponse(
+        status_code=409,
+        content={"error": "CONFLICT", "message": "Esse registro já existe ou acabou de mudar. Recarregue e tente de novo."},
+    )
 
 
 @app.get("/health")

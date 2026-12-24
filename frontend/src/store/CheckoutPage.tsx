@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Button, Card, ErrorNote, Field, Input, Photo, Segmented, Select, Spinner, Stepper, Textarea } from '../components/ui'
 import { api } from '../lib/api'
 import { toApiItems, useCart } from '../lib/cart'
-import { cents, money, paymentLabel, phone as fmtPhone } from '../lib/format'
+import { cents, decimal, money, paymentLabel, phone as fmtPhone } from '../lib/format'
 import type { Fulfillment, PaymentMethod, PublicStore, Quote, Zone } from '../lib/types'
 import { rememberOrder, saveCustomer, savedCustomer } from './recent'
 
@@ -55,6 +55,8 @@ export default function CheckoutPage() {
   const [coupon, setCoupon] = useState('')
 
   const [quote, setQuote] = useState<Quote | null>(null)
+  // A sacola mudou e o total ainda é o antigo: segura o envio até a cotação nova chegar.
+  const [quoting, setQuoting] = useState(false)
   const [quoteErr, setQuoteErr] = useState<string | null>(null)
   const [submitErr, setSubmitErr] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -65,6 +67,7 @@ export default function CheckoutPage() {
       .then(([s, z]) => {
         setStore(s); setZones(z)
         if (!s.accepts_delivery) setFulfillment('pickup')
+        if (s.payment_methods.length === 1) setPayment(s.payment_methods[0])
         if (saved?.zoneId && !z.some(x => x.id === saved.zoneId)) setZoneId('')
       })
       .catch(e => setLoadErr(e.message))
@@ -74,6 +77,8 @@ export default function CheckoutPage() {
   const itemsKey = JSON.stringify(toApiItems(cart.lines))
   useEffect(() => {
     if (!cart.lines.length) return
+    let alive = true  // resposta atrasada não pode sobrescrever a mais nova
+    setQuoting(true)
     const t = setTimeout(() => {
       api<Quote>('/api/public/cart/quote', {
         method: 'POST',
@@ -81,9 +86,12 @@ export default function CheckoutPage() {
           fulfillment, zone_id: fulfillment === 'delivery' && zoneId ? zoneId : null,
           items: JSON.parse(itemsKey), coupon_code: coupon || null,
         },
-      }).then(q => { setQuote(q); setQuoteErr(null) }).catch(e => { setQuote(null); setQuoteErr(e.message) })
+      })
+        .then(q => { if (alive) { setQuote(q); setQuoteErr(null) } })
+        .catch(e => { if (alive) { setQuote(null); setQuoteErr(e.message) } })
+        .finally(() => { if (alive) setQuoting(false) })
     }, 250)
-    return () => clearTimeout(t)
+    return () => { alive = false; clearTimeout(t) }
   }, [itemsKey, fulfillment, zoneId, coupon, cart.lines.length])
 
   if (loadErr) return <Shell><ErrorNote>{loadErr}</ErrorNote></Shell>
@@ -109,7 +117,7 @@ export default function CheckoutPage() {
     phone: digits.length < 10 ? 'Telefone com DDD' : null,
     email: payment === 'pix_online' && !/^\S+@\S+\.\S+$/.test(email) ? 'O banco pede um e-mail para gerar o Pix' : null,
     payment: !payment ? 'Escolha como vai pagar' : null,
-    change: payment === 'cash' && needsChange && quote && cents(changeFor || 0) <= cents(quote.total)
+    change: payment === 'cash' && needsChange && quote && !(cents(decimal(changeFor)) > cents(quote.total))
       ? `Precisa ser maior que ${money(quote.total)}` : null,
   }
   const hasErrors = Object.values(errors).some(Boolean)
@@ -121,7 +129,7 @@ export default function CheckoutPage() {
 
   const submit = async () => {
     setTried(true); setSubmitErr(null)
-    if (hasErrors || !quote || quote.below_minimum) return
+    if (hasErrors || !quote || quoting || quote.below_minimum) return
     setBusy(true)
     try {
       const res = await api<{ code: number; tracking_token: string }>('/api/public/orders', {
@@ -135,7 +143,7 @@ export default function CheckoutPage() {
             ? { zone_id: zoneId, street: street.trim(), number: number.trim(), complement: complement.trim() || null, reference: reference.trim() || null }
             : null,
           payment_method: payment,
-          change_for: payment === 'cash' && needsChange ? changeFor.replace(',', '.') : null,
+          change_for: payment === 'cash' && needsChange ? decimal(changeFor) : null,
           notes: notes.trim() || null,
           items: toApiItems(cart.lines),
           // Só o cupom que a cotação aceitou: o desconto que o cliente viu é o que vai valer
@@ -231,6 +239,7 @@ export default function CheckoutPage() {
 
       <Card className="mt-3">
         <h2 className="mb-3 text-[17px] font-bold">Pagamento</h2>
+        {store.payment_methods.length === 0 && <p className="text-sm text-danger">A loja está sem forma de pagamento disponível. Fale com ela antes de pedir.</p>}
         <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Forma de pagamento">
           {store.payment_methods.map(m => (
             <button key={m} type="button" role="radio" aria-checked={payment === m} onClick={() => setPayment(m)}
@@ -310,7 +319,7 @@ export default function CheckoutPage() {
 
       <div className="sticky bottom-0 -mx-4 mt-4 bg-page/95 px-4 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] backdrop-blur">
         <Button variant="primary" className="min-h-15 w-full justify-between rounded-[20px] px-5 text-base shadow-float" busy={busy}
-          disabled={!store.is_open_now || !quote || quote.below_minimum} onClick={submit}>
+          disabled={!store.is_open_now || !quote || quoting || quote.below_minimum} onClick={submit}>
           {store.is_open_now
             ? <><span>Fazer pedido</span>{quote && <span className="tabular">{money(quote.total)}</span>}</>
             : <span className="w-full text-center">Loja fechada agora</span>}

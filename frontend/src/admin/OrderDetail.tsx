@@ -62,7 +62,9 @@ export default function OrderDetail({ order: o, storeName, fakePix, onClose, onC
           </p>
           {o.status === 'cancelled' && o.cancel_reason && <p className="mt-2 text-danger">Cancelado: {o.cancel_reason}</p>}
           {o.status === 'cancelled' && o.payment_status === 'paid' && (
-            <ErrorNote>Este pedido foi pago por Pix e cancelado. Faça o estorno pelo app do banco/gateway.</ErrorNote>
+            <ErrorNote>{o.payment_method === 'pix_online'
+              ? 'Este pedido foi pago por Pix e cancelado. Faça o estorno pelo app do banco ou do Mercado Pago.'
+              : 'Este pedido estava pago e foi cancelado. Devolva o valor ao cliente.'}</ErrorNote>
           )}
 
           <ul className="mt-4 divide-y divide-line">
@@ -94,7 +96,7 @@ export default function OrderDetail({ order: o, storeName, fakePix, onClose, onC
             <h3 className="font-bold">Cliente</h3>
             <p>{o.customer_name}</p>
             <a href={wa} target="_blank" rel="noreferrer" className="text-brand underline">{phone(o.customer_phone)}</a>
-            {o.customer_orders_count && o.customer_orders_count > 1 && (
+            {(o.customer_orders_count ?? 0) > 1 && (
               <p className="text-sm text-ink-2">{o.customer_orders_count}º pedido deste cliente</p>
             )}
           </div>
@@ -131,7 +133,7 @@ export default function OrderDetail({ order: o, storeName, fakePix, onClose, onC
       {cancelling && (
         <div className="mt-6 rounded-2xl border border-danger/40 p-4">
           <label className="block font-bold" htmlFor="reason">Motivo do cancelamento (o cliente vê)</label>
-          <Textarea id="reason" rows={2} value={reason} onChange={e => setReason(e.target.value)} className="mt-2"
+          <Textarea id="reason" rows={2} maxLength={300} value={reason} onChange={e => setReason(e.target.value)} className="mt-2"
             placeholder="Ex.: acabou o ingrediente, endereço fora da área" />
           <div className="mt-3 flex gap-2">
             <Button variant="danger" busy={busy} disabled={reason.trim().length < 3}

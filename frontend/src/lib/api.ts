@@ -30,7 +30,10 @@ function messageFrom(status: number, body: unknown): string {
     if (typeof b.message === 'string') return b.message
     if (Array.isArray(b.detail) && b.detail.length) {
       const first = b.detail[0] as { msg?: string }
-      return (first.msg ?? 'Dados inválidos').replace(/^Value error, /, '')
+      // Só as mensagens escritas por nós vêm em português; as da biblioteca, em inglês.
+      return first.msg?.startsWith('Value error, ')
+        ? first.msg.slice('Value error, '.length)
+        : 'Confira os dados preenchidos e tente de novo.'
     }
     if (typeof b.detail === 'string') return b.detail
   }

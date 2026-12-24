@@ -68,7 +68,7 @@ class AuthService:
         if user is None or user.deleted_at is not None:
             raise NotFoundError("Usuário", user_id)
 
-        demoting = user.role == UserRole.OWNER and (
+        demoting = user.role == UserRole.OWNER and user.is_active and (
             (data.role is not None and data.role != UserRole.OWNER) or data.is_active is False
         )
         if demoting and await self._active_owners() <= 1:

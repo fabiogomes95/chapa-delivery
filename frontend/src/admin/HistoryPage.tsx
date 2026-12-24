@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { Button, ErrorNote, Field, Input, Spinner } from '../components/ui'
 import { api } from '../lib/api'
 import { money, paymentLabel, staffStatusOne, time } from '../lib/format'
-import type { AdminOrder } from '../lib/types'
+import type { AdminOrder, StoreSettings } from '../lib/types'
 import OrderDetail from './OrderDetail'
 
 const PAGE = 50
@@ -19,11 +19,16 @@ export default function HistoryPage() {
   const [error, setError] = useState<string | null>(null)
   const [sel, setSel] = useState<AdminOrder | null>(null)
 
+  const [storeName, setStoreName] = useState('')  // sai no topo da comanda reimpressa
+
+  useEffect(() => { api<StoreSettings>('/api/admin/store').then(s => setStoreName(s.name)).catch(() => {}) }, [])
   useEffect(() => {
-    setData(null)
+    let alive = true
+    setData(null); setError(null)
     const p = new URLSearchParams({ date_from: from, date_to: to, limit: String(PAGE), offset: String(page * PAGE) })
     if (query) p.set('q', query)
-    api<{ items: AdminOrder[]; total: number }>(`/api/admin/orders?${p}`).then(setData).catch(e => setError(e.message))
+    api<{ items: AdminOrder[]; total: number }>(`/api/admin/orders?${p}`).then(d => { if (alive) setData(d) }).catch(e => { if (alive) setError(e.message) })
+    return () => { alive = false }
   }, [from, to, query, page])
 
   return (
@@ -36,7 +41,7 @@ export default function HistoryPage() {
         <Button type="submit">Buscar</Button>
       </form>
       {error && <div className="mt-4"><ErrorNote>{error}</ErrorNote></div>}
-      {!data ? <Spinner /> : (
+      {!data ? !error && <Spinner /> : (
         <>
           <div className="mt-6 overflow-x-auto rounded-2xl bg-surface">
             <table className="w-full text-left text-[15px]">
@@ -67,7 +72,7 @@ export default function HistoryPage() {
           )}
         </>
       )}
-      {sel && <OrderDetail order={sel} storeName="" fakePix={false} onClose={() => setSel(null)}
+      {sel && <OrderDetail order={sel} storeName={storeName} fakePix={false} onClose={() => setSel(null)}
         onChange={o => { setSel(o); setData(d => d && { ...d, items: d.items.map(x => (x.id === o.id ? o : x)) }) }} />}
     </div>
   )

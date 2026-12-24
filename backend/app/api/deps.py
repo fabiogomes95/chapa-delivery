@@ -7,7 +7,7 @@ from uuid import UUID
 
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
-from jose import JWTError
+from jwt import PyJWTError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import ForbiddenError
@@ -15,7 +15,10 @@ from app.core.security import decode_token
 from app.database.session import get_db
 from app.models.user import User, UserRole
 
-DBSession = Annotated[AsyncSession, Depends(get_db)]
+# scope="function": grava e devolve a conexão ANTES de responder. No padrão ("request")
+# o commit só aconteceria depois da resposta, e cada painel aberto no tempo real (SSE)
+# seguraria uma conexão do banco o turno inteiro.
+DBSession = Annotated[AsyncSession, Depends(get_db, scope="function")]
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/admin/auth/login")
 
@@ -32,7 +35,7 @@ async def _load_user(token: str, session: AsyncSession) -> User:
         if payload.get("type") != "access":
             raise _UNAUTH
         user_id = UUID(payload["sub"])
-    except (JWTError, KeyError, ValueError):
+    except (PyJWTError, KeyError, ValueError):
         raise _UNAUTH
     user = await session.get(User, user_id)
     if user is None or not user.is_active or user.deleted_at is not None:

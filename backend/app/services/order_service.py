@@ -6,12 +6,13 @@ o total é recalculado e gravado como snapshot no pedido.
 """
 
 from dataclasses import dataclass
-from datetime import UTC, datetime, time, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import Select, func, or_, select
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 from sqlalchemy.orm.exc import StaleDataError
@@ -189,11 +190,15 @@ class OrderService:
     # ── Checkout ──────────────────────────────────────────────────────────────
 
     async def _upsert_customer(self, data: CheckoutIn) -> Customer:
+        # Insere sem falhar se já existir: dois primeiros pedidos do mesmo telefone ao
+        # mesmo tempo não podem derrubar um deles.
+        await self.session.execute(
+            pg_insert(Customer)
+            .values(phone=data.customer_phone, name=data.customer_name, orders_count=0)
+            .on_conflict_do_nothing(index_elements=[Customer.phone])
+        )
         stmt = select(Customer).where(Customer.phone == data.customer_phone).with_for_update()
-        customer = (await self.session.execute(stmt)).scalar_one_or_none()
-        if customer is None:
-            customer = Customer(phone=data.customer_phone, name=data.customer_name, orders_count=0)
-            self.session.add(customer)
+        customer = (await self.session.execute(stmt)).scalar_one()
         customer.name = data.customer_name
         if data.customer_email:
             customer.email = data.customer_email
@@ -330,7 +335,8 @@ class OrderService:
         if search:
             s = search.strip()
             conds = [Order.customer_name.ilike(f"%{s}%"), Order.customer_phone.contains("".join(filter(str.isdigit, s)) or s)]
-            if s.lstrip("#").isdigit():
+            code = s.lstrip("#")
+            if code.isdecimal() and len(code) <= 9:  # telefone não cabe no inteiro do número do pedido
                 conds.append(Order.code == int(s.lstrip("#")))
             filters.append(or_(*conds))
         total = (await self.session.execute(select(func.count()).select_from(Order).where(*filters))).scalar_one()
@@ -380,6 +386,8 @@ class OrderService:
         self._check_version(order, version)
         if order.payment_method == PaymentMethod.PIX_ONLINE:
             raise BusinessRuleError("Pix online é confirmado automaticamente pelo banco.")
+        if order.status == OrderStatus.CANCELLED:
+            raise BusinessRuleError("Este pedido foi cancelado.")
         order.payment_status = PaymentStatus.PAID
         await self._flush()
         await events.publish(self.session, "order.updated", order_id=str(order.id), code=order.code)
@@ -441,8 +449,13 @@ def day_range(date_from: str | None, date_to: str | None) -> tuple[datetime, dat
     """Converte 'YYYY-MM-DD' (dias da loja) em intervalo [início, fim) com fuso."""
     tz = ZoneInfo(settings.TIMEZONE)
     today = datetime.now(tz).date()
-    d0 = datetime.strptime(date_from, "%Y-%m-%d").date() if date_from else today
-    d1 = datetime.strptime(date_to, "%Y-%m-%d").date() if date_to else d0
+    try:
+        d0 = date.fromisoformat(date_from) if date_from else today
+        d1 = date.fromisoformat(date_to) if date_to else d0
+        # o dia seguinte ao fim precisa existir no calendário
+        d0 + timedelta(days=1), d1 + timedelta(days=1)
+    except (ValueError, OverflowError):
+        raise BusinessRuleError("Data inválida.") from None
     if d1 < d0:
         d0, d1 = d1, d0
     return (

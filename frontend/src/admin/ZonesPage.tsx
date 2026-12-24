@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useConfirm } from '../components/ConfirmDialog'
 import { Button, ErrorNote, Input, Spinner, Toggle } from '../components/ui'
 import { api } from '../lib/api'
+import { decimal } from '../lib/format'
 import type { AdminZone } from '../lib/types'
 
 type Draft = Omit<AdminZone, 'id'> & { id?: string }
@@ -20,7 +21,7 @@ export default function ZonesPage() {
   const save = async (z: Draft) => {
     setError(null)
     try {
-      const body = { ...z, fee: String(z.fee).replace(',', '.'), extra_minutes: Number(z.extra_minutes) }
+      const body = { ...z, fee: decimal(z.fee) || '0', extra_minutes: Number(z.extra_minutes) }
       delete (body as { id?: string }).id
       await api(z.id ? `/api/admin/zones/${z.id}` : '/api/admin/zones', { method: z.id ? 'PUT' : 'POST', json: body })
       setDraft(null); load()
@@ -33,7 +34,7 @@ export default function ZonesPage() {
     load()
   }
 
-  if (!zones) return <Spinner />
+  if (!zones) return error ? <div className="p-5"><ErrorNote>{error}</ErrorNote></div> : <Spinner />
 
   return (
     <div className="mx-auto max-w-3xl px-5 py-6 lg:px-8">

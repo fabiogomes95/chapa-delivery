@@ -3,10 +3,13 @@ import { useEffect, useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { StoreLogo } from '../components/BrandMark'
 import { useConfirm } from '../components/ConfirmDialog'
-import { Toggle } from '../components/ui'
+import { CloseButton, ErrorNote, Toggle } from '../components/ui'
 import { api } from '../lib/api'
 import type { StoreSettings } from '../lib/types'
 import { useAuth } from './auth'
+
+/** A loja carregada pelo menu, para a página de configurações não trabalhar com uma cópia velha. */
+export interface StoreContext { store: StoreSettings | null; setStore: (s: StoreSettings) => void }
 
 const LINKS = [
   { to: '/painel', label: 'Pedidos', end: true, owner: false },
@@ -28,13 +31,15 @@ export default function AdminLayout() {
   const confirm = useConfirm()
   const [store, setStore] = useState<StoreSettings | null>(null)
   const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
-  useEffect(() => { api<StoreSettings>('/api/admin/store').then(setStore).catch(() => {}) }, [])
+  useEffect(() => { api<StoreSettings>('/api/admin/store').then(setStore).catch(e => setError(e.message)) }, [])
 
   const toggle = async (v: boolean) => {
     if (!v && !await confirm({ title: 'Fechar a loja?', message: 'Clientes não vão conseguir fazer pedidos até você abrir de novo.', action: 'Fechar a loja' })) return
-    setBusy(true)
+    setBusy(true); setError(null)
     try { setStore(await api<StoreSettings>('/api/admin/store/open', { method: 'POST', json: { is_open: v } })) }
+    catch (e) { setError((e as Error).message) }
     finally { setBusy(false) }
   }
 
@@ -82,7 +87,13 @@ export default function AdminLayout() {
             <Toggle checked={!!open} onChange={toggle} disabled={busy} label={open ? 'Recebendo pedidos' : 'Loja fechada'} />
           </div>
         )}
-        <Outlet />
+        {error && (
+          <div className="flex items-center gap-2 px-5 pt-4 lg:px-8">
+            <div className="min-w-0 flex-1"><ErrorNote>{error}</ErrorNote></div>
+            <CloseButton onClick={() => setError(null)} />
+          </div>
+        )}
+        <Outlet context={{ store, setStore } satisfies StoreContext} />
       </div>
     </div>
   )

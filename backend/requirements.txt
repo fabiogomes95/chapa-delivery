@@ -10,19 +10,19 @@ alembic==1.18.4
 
 # Settings & validation
 pydantic==2.13.4
-pydantic-settings==2.14.1
+pydantic-settings==2.14.2
 email-validator==2.3.0
 
 # Auth
-python-jose[cryptography]==3.5.0
+PyJWT==2.15.1
 passlib[bcrypt]==1.7.4
 bcrypt==4.2.1          # passlib 1.7.4 é incompatível com bcrypt 5.x
 
 # HTTP (gateway de pagamento) e rate limit
 httpx==0.28.1
 slowapi==0.1.9
-python-multipart==0.0.29
+python-multipart==0.0.31
 
 # Tests
-pytest==8.3.5
-pytest-asyncio==0.25.3
+pytest==9.0.3
+pytest-asyncio==1.5.0

@@ -15,8 +15,10 @@ export default function ReportsPage() {
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    setData(null)
-    api<Summary>(`/api/admin/reports/summary?date_from=${from}&date_to=${to}`).then(setData).catch(e => setError(e.message))
+    let alive = true
+    setData(null); setError(null)
+    api<Summary>(`/api/admin/reports/summary?date_from=${from}&date_to=${to}`).then(d => { if (alive) setData(d) }).catch(e => { if (alive) setError(e.message) })
+    return () => { alive = false }
   }, [from, to])
 
   const maxDay = Math.max(1, ...(data?.by_day.map(d => Number(d.total)) ?? [1]))
@@ -31,7 +33,7 @@ export default function ReportsPage() {
         </div>
       </div>
       {error && <div className="mt-4"><ErrorNote>{error}</ErrorNote></div>}
-      {!data ? <Spinner /> : (
+      {!data ? !error && <Spinner /> : (
         <>
           <p className="mt-6 text-lg">
             <b className="tabular font-display text-4xl text-brand">{money(data.revenue)}</b>

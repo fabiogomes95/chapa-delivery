@@ -29,10 +29,23 @@ export default function BoardPage() {
   const [, tick] = useState(0)
   const busyIds = useRef(new Set<string>())
 
-  const load = useCallback(async () => {
-    try { setOrders(await api<AdminOrder[]>('/api/admin/orders/board')); setError(null) }
-    catch (e) { setError((e as Error).message) }
+  // Pedidos que esta tela já viu na fila; null até a primeira carga.
+  const known = useRef<Set<string> | null>(null)
+
+  // O aviso sai da lista, e não do evento: se o tempo real cair, a recarga de 30s ainda toca.
+  const announce = useCallback((list: AdminOrder[]) => {
+    const waiting = list.filter(o => o.status === 'received').map(o => o.id)
+    const arrived = known.current ? waiting.filter(id => !known.current!.has(id)) : []
+    known.current = new Set([...(known.current ?? []), ...waiting])
+    if (!arrived.length) return
+    ding()
+    setFresh(prev => new Set([...prev, ...arrived]))
   }, [])
+
+  const load = useCallback(async () => {
+    try { const list = await api<AdminOrder[]>('/api/admin/orders/board'); setOrders(list); announce(list); setError(null) }
+    catch (e) { setError((e as Error).message) }
+  }, [announce])
 
   useEffect(() => {
     load()
@@ -42,22 +55,23 @@ export default function BoardPage() {
 
   // Tempo real: SSE do backend. Polling a cada 30s como rede de segurança.
   useEffect(() => {
-    const es = new EventSource(`/api/admin/events?token=${encodeURIComponent(getToken() ?? '')}`)
-    es.onopen = () => setLive(true)
-    es.onerror = () => setLive(false)
-    es.onmessage = e => {
-      try {
-        const ev = JSON.parse(e.data) as { type: string; order_id: string }
-        if (ev.type === 'order.created') {
-          ding()
-          setFresh(prev => new Set(prev).add(ev.order_id))
-        }
-      } catch { /* ignora */ }
-      load()
+    let es: EventSource
+    let retry: ReturnType<typeof setTimeout>
+    const connect = () => {
+      es = new EventSource(`/api/admin/events?token=${encodeURIComponent(getToken() ?? '')}`)
+      // Recarrega ao conectar: o que chegou com a conexão caída não é reenviado.
+      es.onopen = () => { setLive(true); load() }
+      es.onerror = () => {
+        setLive(false)
+        // O navegador só reconecta sozinho em queda de rede; se o servidor respondeu erro, desiste.
+        if (es.readyState === EventSource.CLOSED) { clearTimeout(retry); retry = setTimeout(connect, 5000) }
+      }
+      es.onmessage = () => { load() }
     }
+    connect()
     const poll = setInterval(load, 30000)
     const clock = setInterval(() => tick(t => t + 1), 30000)
-    return () => { es.close(); clearInterval(poll); clearInterval(clock) }
+    return () => { es.close(); clearTimeout(retry); clearInterval(poll); clearInterval(clock) }
   }, [load])
 
   const newCount = orders?.filter(o => o.status === 'received').length ?? 0
@@ -98,7 +112,7 @@ export default function BoardPage() {
         </span>
         <span className="flex-1" />
         {!sound && (
-          <Button variant="primary" onClick={() => { setSound(unlockSound()); ding() }}>
+          <Button variant="primary" onClick={async () => { setSound(await unlockSound()); ding() }}>
             Ativar som de pedido novo
           </Button>
         )}
@@ -111,6 +125,8 @@ export default function BoardPage() {
           </span>
         )}
       </div>
+
+      {error && <div className="mb-5"><ErrorNote>A lista pode estar desatualizada. {error}</ErrorNote></div>}
 
       <div className="grid items-start gap-5 md:grid-cols-2 xl:grid-cols-4">
         {COLUMNS.map(col => {

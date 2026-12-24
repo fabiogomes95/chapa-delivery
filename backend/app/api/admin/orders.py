@@ -49,8 +49,8 @@ async def history(
     date_from: str | None = None,
     date_to: str | None = None,
     q: str | None = None,
-    limit: int = Query(default=50, le=200),
-    offset: int = 0,
+    limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
 ) -> OrderPage:
     d0, d1 = day_range(date_from, date_to)
     svc = OrderService(session)

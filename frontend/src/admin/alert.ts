@@ -4,11 +4,11 @@
 
 let ctx: AudioContext | null = null
 
-export function unlockSound(): boolean {
+export async function unlockSound(): Promise<boolean> {
   try {
     ctx ??= new AudioContext()
-    void ctx.resume()
-    return true
+    await ctx.resume()
+    return soundReady()
   } catch { return false }
 }
 

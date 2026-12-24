@@ -10,6 +10,7 @@ Eventos publicados:
 """
 
 import asyncio
+import contextlib
 import json
 import logging
 
@@ -24,7 +25,9 @@ logger = logging.getLogger(__name__)
 CHANNEL = "delivery_events"
 
 _subscribers: set[asyncio.Queue] = set()
-_listener_conn: asyncpg.Connection | None = None
+_listener_task: asyncio.Task | None = None
+# Espera entre tentativas de reconectar ao Postgres
+_RETRY_SECONDS = 5
 
 
 def _on_notify(connection: object, pid: int, channel: str, payload: str) -> None:
@@ -32,25 +35,50 @@ def _on_notify(connection: object, pid: int, channel: str, payload: str) -> None
         queue.put_nowait(payload)
 
 
-async def start_listener() -> None:
-    global _listener_conn
-    _listener_conn = await asyncpg.connect(
+async def _connect(on_close: asyncio.Event) -> asyncpg.Connection:
+    conn = await asyncpg.connect(
         host=settings.POSTGRES_HOST,
         port=settings.POSTGRES_PORT,
         user=settings.POSTGRES_USER,
         password=settings.POSTGRES_PASSWORD,
         database=settings.POSTGRES_DB,
     )
-    await _listener_conn.add_listener(CHANNEL, _on_notify)
+    conn.add_termination_listener(lambda _: on_close.set())
+    await conn.add_listener(CHANNEL, _on_notify)
     logger.info("Escutando canal '%s' para eventos em tempo real.", CHANNEL)
+    return conn
+
+
+async def _listen_forever() -> None:
+    """Mantém a escuta de pé: se o Postgres reiniciar, reconecta sozinho."""
+    while True:
+        closed = asyncio.Event()
+        try:
+            conn = await _connect(closed)
+        except (OSError, asyncpg.PostgresError):
+            logger.warning("Tempo real sem banco; nova tentativa em %ss", _RETRY_SECONDS)
+            await asyncio.sleep(_RETRY_SECONDS)
+            continue
+        try:
+            await closed.wait()
+            logger.warning("A conexão do tempo real caiu; reconectando")
+        finally:
+            if not conn.is_closed():
+                await conn.close()
+
+
+async def start_listener() -> None:
+    global _listener_task
+    _listener_task = asyncio.create_task(_listen_forever())
 
 
 async def stop_listener() -> None:
-    global _listener_conn
-    if _listener_conn is not None:
-        await _listener_conn.remove_listener(CHANNEL, _on_notify)
-        await _listener_conn.close()
-        _listener_conn = None
+    global _listener_task
+    if _listener_task is not None:
+        _listener_task.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await _listener_task
+        _listener_task = None
 
 
 def subscribe() -> asyncio.Queue:

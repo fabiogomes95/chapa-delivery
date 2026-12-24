@@ -10,7 +10,7 @@ import os
 
 os.environ["POSTGRES_DB"] = os.environ.get("TEST_POSTGRES_DB", "delivery_test")
 os.environ["PAYMENT_PROVIDER"] = "fake"
-os.environ.setdefault("SECRET_KEY", "test-secret")
+os.environ.setdefault("SECRET_KEY", "chave-ficticia-de-teste-0123456789abcdef")
 
 from collections.abc import AsyncGenerator  # noqa: E402
 from decimal import Decimal  # noqa: E402

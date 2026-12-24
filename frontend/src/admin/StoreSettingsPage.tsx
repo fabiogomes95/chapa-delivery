@@ -1,11 +1,14 @@
 // Configurações da loja.
 import { useEffect, useState, type ReactNode } from 'react'
+import { useOutletContext } from 'react-router-dom'
 import { Button, ErrorNote, Field, Input, Spinner, Textarea, Toggle } from '../components/ui'
 import { api } from '../lib/api'
-import { weekdays } from '../lib/format'
+import { decimal, weekdays } from '../lib/format'
 import type { OpeningHours, StoreSettings } from '../lib/types'
+import type { StoreContext } from './AdminLayout'
 
 export default function StoreSettingsPage() {
+  const { store: menuStore, setStore: setMenuStore } = useOutletContext<StoreContext>()
   const [s, setS] = useState<StoreSettings | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
@@ -22,6 +25,9 @@ export default function StoreSettingsPage() {
       })
       .catch(e => setError(e.message))
   }, [])
+  // Abrir ou fechar pelo menu vale aqui também; senão, salvar desfaria o que foi feito lá.
+  const menuOpen = menuStore?.is_open
+  useEffect(() => { if (menuOpen !== undefined) setS(prev => prev && { ...prev, is_open: menuOpen }) }, [menuOpen])
   if (!s) return error ? <div className="p-5"><ErrorNote>{error}</ErrorNote></div> : <Spinner />
 
   const set = <K extends keyof StoreSettings>(k: K, v: StoreSettings[K]) => { setS({ ...s, [k]: v }); setSaved(false) }
@@ -29,9 +35,10 @@ export default function StoreSettingsPage() {
   const save = async () => {
     setBusy(true); setError(null)
     try {
-      setS(await api<StoreSettings>('/api/admin/store', {
-        method: 'PUT', json: { ...s, min_order_value: String(s.min_order_value).replace(',', '.') },
-      }))
+      const next = await api<StoreSettings>('/api/admin/store', {
+        method: 'PUT', json: { ...s, min_order_value: decimal(s.min_order_value) || '0' },
+      })
+      setS(next); setMenuStore(next)
       setSaved(true)
     } catch (e) { setError((e as Error).message) } finally { setBusy(false) }
   }

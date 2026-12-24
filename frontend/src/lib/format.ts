@@ -6,6 +6,11 @@ export const money = (v: string | number | null | undefined) => brl.format(Numbe
 
 /** Soma em centavos para não acumular erro de ponto flutuante. */
 export const cents = (v: string | number) => Math.round(Number(v) * 100)
+/** Valor digitado ("50", "50,00", "1.250,00" ou "50.00") no formato que o servidor aceita. */
+export const decimal = (typed: string | number | null | undefined) => {
+  const v = String(typed ?? '').trim()
+  return v.includes(',') ? v.replace(/\./g, '').replace(',', '.') : v
+}
 export const fromCents = (c: number) => (c / 100).toFixed(2)
 
 export const time = (iso: string) =>

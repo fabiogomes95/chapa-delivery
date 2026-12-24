@@ -127,7 +127,9 @@ class MercadoPagoGateway:
     def extract_webhook_payment_id(self, *, headers: dict[str, str], query: dict[str, str], body: dict) -> str | None:
         if (body.get("type") or query.get("type")) not in (None, "payment"):
             return None
-        data_id = query.get("data.id") or str((body.get("data") or {}).get("id") or "")
+        data = body.get("data")
+        data = data if isinstance(data, dict) else {}
+        data_id = query.get("data.id") or str(data.get("id") or "")
         if not data_id:
             return None
 

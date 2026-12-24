@@ -1,8 +1,8 @@
 // Sessão do painel: quem está logado, entrar e sair.
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
-import { Spinner } from '../components/ui'
-import { api, getToken, setToken, setUnauthorizedHandler } from '../lib/api'
+import { Button, ErrorNote, Spinner } from '../components/ui'
+import { api, ApiError, getToken, setToken, setUnauthorizedHandler } from '../lib/api'
 import type { User } from '../lib/types'
 
 interface AuthCtx {
@@ -17,13 +17,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [ready, setReady] = useState(!getToken())
 
+  const [error, setError] = useState<string | null>(null)
+
   const logout = useCallback(() => { setToken(null); setUser(null) }, [])
+
+  // Só o 401 encerra a sessão (tratado em lib/api). Internet caída não pode deslogar a cozinha.
+  const restore = useCallback(() => {
+    if (!getToken()) return
+    setError(null)
+    api<User>('/api/admin/auth/me')
+      .then(u => { setUser(u); setReady(true) })
+      .catch(e => { if (e instanceof ApiError && e.status === 401) setReady(true); else setError((e as Error).message) })
+  }, [])
 
   useEffect(() => {
     setUnauthorizedHandler(logout)
-    if (!getToken()) return
-    api<User>('/api/admin/auth/me').then(setUser).catch(logout).finally(() => setReady(true))
-  }, [logout])
+    restore()
+  }, [logout, restore])
 
   const login = useCallback(async (email: string, password: string) => {
     const res = await api<{ access_token: string; user: User }>('/api/admin/auth/login', {
@@ -33,6 +43,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(res.user)
   }, [])
 
+  if (error) {
+    return (
+      <div className="mx-auto grid max-w-sm gap-3 p-5">
+        <ErrorNote>{error}</ErrorNote>
+        <Button onClick={restore}>Tentar de novo</Button>
+      </div>
+    )
+  }
   if (!ready) return <Spinner />
   return <Ctx.Provider value={{ user, login, logout }}>{children}</Ctx.Provider>
 }

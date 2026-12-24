@@ -177,8 +177,9 @@ function ItemSheet({ item, canOrder, onClose }: { item: PublicItem; canOrder: bo
   const toggle = (g: OptionGroup, id: string) => {
     setChosen(prev => {
       const inGroup = g.options.map(o => o.id)
+      // Em grupo opcional, tocar de novo desmarca; no obrigatório, só troca.
+      if (prev.includes(id)) return g.min === 1 && g.max === 1 ? prev : prev.filter(x => x !== id)
       if (g.max === 1) return [...prev.filter(x => !inGroup.includes(x)), id]
-      if (prev.includes(id)) return prev.filter(x => x !== id)
       if (countIn(g) >= g.max) return prev
       return [...prev, id]
     })
@@ -235,7 +236,7 @@ function ItemSheet({ item, canOrder, onClose }: { item: PublicItem; canOrder: bo
                       on ? 'bg-brand-soft ring-2 ring-inset ring-brand' : 'bg-page'} ${full ? 'opacity-45' : ''}`}>
                       <span className={`flex-1 ${on ? 'font-bold' : ''}`}>{o.name}</span>
                       {Number(o.price) > 0 && <span className="tabular text-sm text-ink-2">+ {money(o.price)}</span>}
-                      <input type={g.max === 1 ? 'radio' : 'checkbox'} name={g.id} checked={on} disabled={full}
+                      <input type={g.min === 1 && g.max === 1 ? 'radio' : 'checkbox'} name={g.id} checked={on} disabled={full}
                         onChange={() => toggle(g, o.id)} className="size-5 accent-[var(--color-brand)]" />
                     </label>
                   )

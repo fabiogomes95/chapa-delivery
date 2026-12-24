@@ -31,7 +31,10 @@ const KEY = 'delivery_cart_v1'
 const Ctx = createContext<CartCtx | null>(null)
 
 function load(): CartLine[] {
-  try { return JSON.parse(localStorage.getItem(KEY) ?? '[]') } catch { return [] }
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY) ?? '[]')
+    return Array.isArray(saved) ? saved : []
+  } catch { return [] }
 }
 
 export function CartProvider({ children }: { children: ReactNode }) {

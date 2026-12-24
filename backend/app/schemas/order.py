@@ -28,6 +28,8 @@ class CartItemIn(BaseModel):
 
 
 class AddressIn(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     zone_id: UUID
     street: str = Field(min_length=2, max_length=200)
     number: str = Field(min_length=1, max_length=20)
@@ -44,6 +46,9 @@ class CartQuoteIn(BaseModel):
 
 
 class CheckoutIn(BaseModel):
+    # Nome só com espaços passaria no tamanho mínimo e derrubaria o acompanhamento
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     fulfillment: FulfillmentType
     customer_name: str = Field(min_length=2, max_length=120)
     customer_phone: str
